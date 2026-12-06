@@ -1,6 +1,8 @@
 // build-character.mjs — 名刺ARキャラ用 GLB を1本にまとめる
 //
-// 元モデル: 11月の実験の character-motion-pack.glb（Meshy 自動リグ・74関節・約1万面・Wave_One_Hand 入り）
+// 元モデル: 2026-12-06 に Meshy Pro のプライベート設定で作り直したモデル（画像から生成 → 1 万面にリメッシュ →
+//           自動リグ 66 関節 → 片手を振る（Wave_One_Hand）を追加して GLB で取得）。リポジトリの外に置く。
+//           11 月の Free 生成モデル（CC BY 4.0）を使うときは MEISHI_SRC_GLB で character-motion-pack.glb を指定する
 // 追加動作: Mixamo の既成モーション FBX（X Bot に当てて FBX Binary / With Skin / 30fps で取得）を
 //           こちらの骨格へ移植する。方式は 11/05 の retarget-mixamo.mjs と同じ
 //           （両骨格を T ポーズで比べ、ワールド回転の差分を移す。対応の無い補助骨は基準姿勢のまま）。
@@ -18,8 +20,9 @@ import {prune, dedup, resample, textureCompress} from '@gltf-transform/functions
 import sharp from 'sharp'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const SRC_GLB = path.join(process.env.HOME,
-  'Documents/Codex/2026-08-03-xr-glsl-vj/blender-generative-lab/outputs/character-3d-trial-2026-11-02/character-motion-pack.glb')
+// MEISHI_SRC_GLB で差し替える（12/06 に Pro のプライベート設定で作り直したモデルはこちらで指定する）
+const SRC_GLB = process.env.MEISHI_SRC_GLB || path.join(process.env.HOME,
+  'ai-workspace/claude/projects/meishi-ar/meshy-pro/character-pro-rigged.glb')
 // Mixamo の生 FBX はリポジトリに入れない（素材の再配布になるため）。ローカルの作業フォルダから読む
 const MOTIONS = process.env.MEISHI_MOTIONS || path.join(process.env.HOME, 'ai-workspace/claude/projects/meishi-ar/motions')
 const OUT = path.join(HERE, '../assets/chara.glb')

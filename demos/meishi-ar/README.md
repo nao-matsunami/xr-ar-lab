@@ -31,7 +31,7 @@
 |---|---|
 | `index.html` / `app.js` | 本体。エンジンは MIT 版（画像ターゲットのみ。SLAM 不使用）。構成は `demos/flow-ar` と同じ（`vendor/` に実ファイルを同梱） |
 | `script.json` | 台本（字幕・音声・動作）。差し替えはこの 1 ファイル |
-| `assets/chara.glb` | キャラ（約 1 万面・74 関節・テクスチャ 1K・2.9MB）。クリップ: idle / wave / talk1 / talk2 / bow |
+| `assets/chara.glb` | キャラ（1 万面・66 関節・テクスチャ 1K・1.9MB）。クリップ: idle / wave / talk1 / talk2 / bow。2026-12-06 に Meshy Pro のプライベート設定で作り直したもの（CC BY の表記は不要） |
 | `audio/01〜05.m4a` | 仮音声（macOS `say` の Kyoko・AAC 48kbps） |
 | `contact.vcf` | 架空の vCard |
 | `card-mono.png` | 白黒版の名刺（白黒プリンターで刷ったときの認識の確認用） |
@@ -51,8 +51,11 @@ node print/make-print.mjs                         # 白黒版の名刺・A4 PDF 
 ```
 
 キャラの素材（リポジトリには入れない）:
-- 人物: `~/Documents/Codex/2026-08-03-xr-glsl-vj/blender-generative-lab/outputs/character-3d-trial-2026-11-02/character-motion-pack.glb`
-  （11 月の実験。Meshy の自動リグ・約 1 万面。手を振る動作 Wave_One_Hand はこれに入っているものをそのまま使う）
+- 人物: Mac mini の `~/ai-workspace/claude/projects/meishi-ar/meshy-pro/character-pro-rigged.glb`
+  （2026-12-06。11 月と同じ入力画像 character-front.png から Meshy 7.5 で生成・ライセンス「プライベート」を生成前に画面で確認・
+  1 万面にリメッシュ・自動リグ（顎と股間のマーカーを手で補正）・プリセット「片手を振る」を追加して GLB（Mixamo 骨格）で取得。
+  手を振る動作 Wave_One_Hand はこれに入っているものをそのまま使う）
+- 前のモデル（11/02 に Free で生成・CC BY 4.0）の GLB は `~/ai-workspace/claude/projects/meishi-ar/backup/` に控えとして置いている
 - 動作: Mixamo の FBX 4 本（X Bot に当てて FBX Binary / With Skin / 30fps で取得）を Mac mini の
   `~/ai-workspace/claude/projects/meishi-ar/motions/` に置く。生データは再配布しない
   （Breathing Idle / Talking: General Conversation / Talking: Asking A Question With One Hand / Quick Formal Bow）
@@ -78,3 +81,4 @@ node check-pose.mjs http://127.0.0.1:8820/demos/meishi-ar/ /tmp/top.y4m /tmp/out
   スマホを 35 度回して持っても頭は画面の上を向く
 - 白黒版の名刺（`card-mono.png` を写した偽カメラ）も認識する。認識までの時間は 3 回ずつで白黒 1.16〜1.21 秒・カラー 1.27〜1.31 秒
   （偽カメラは 1 秒目から名刺が映る）。台本・見失い・再開も通った。紙に刷ったときの濃さ・にじみは未確認
+- モデル差し替え後（Meshy Pro・プライベート）: GLB 1.9MB（前 2.9MB）・初回の読み込み 約 8.3MB（圧縮なしの値）。台本・見失い・再開・終了ボタンと立ち方 3 種は前と同じ結果

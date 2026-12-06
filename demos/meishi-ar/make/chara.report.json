@@ -1,5 +1,5 @@
 {
-  "source": "character-motion-pack.glb",
+  "source": "character-pro-rigged.glb",
   "fps": 30,
   "clips": [
     {
@@ -8,16 +8,8 @@
       "file": "idle_breathing.fbx",
       "duration": 9.933,
       "frames": 299,
-      "scale": 0.006853,
+      "scale": 0.007225,
       "unmatched": [
-        "Bone_029",
-        "Bone_075",
-        "Bone_076",
-        "Bone_030",
-        "Bone_032",
-        "Bone_031",
-        "Bone_034",
-        "Bone_033",
         "headfront"
       ]
     },
@@ -27,16 +19,8 @@
       "file": "talk1_general_conversation.fbx",
       "duration": 10.267,
       "frames": 309,
-      "scale": 0.006853,
+      "scale": 0.007225,
       "unmatched": [
-        "Bone_029",
-        "Bone_075",
-        "Bone_076",
-        "Bone_030",
-        "Bone_032",
-        "Bone_031",
-        "Bone_034",
-        "Bone_033",
         "headfront"
       ]
     },
@@ -46,16 +30,8 @@
       "file": "talk2_question_one_hand.fbx",
       "duration": 3.767,
       "frames": 114,
-      "scale": 0.006853,
+      "scale": 0.007225,
       "unmatched": [
-        "Bone_029",
-        "Bone_075",
-        "Bone_076",
-        "Bone_030",
-        "Bone_032",
-        "Bone_031",
-        "Bone_034",
-        "Bone_033",
         "headfront"
       ]
     },
@@ -65,25 +41,17 @@
       "file": "bow_quick_formal.fbx",
       "duration": 2.733,
       "frames": 83,
-      "scale": 0.006853,
+      "scale": 0.007225,
       "unmatched": [
-        "Bone_029",
-        "Bone_075",
-        "Bone_076",
-        "Bone_030",
-        "Bone_032",
-        "Bone_031",
-        "Bone_034",
-        "Bone_033",
         "headfront"
       ]
     }
   ],
   "output": {
     "file": "assets/chara.glb",
-    "bytes": 2912320,
-    "triangles": 10395,
-    "joints": 74,
+    "bytes": 1921940,
+    "triangles": 10000,
+    "joints": 66,
     "animations": [
       "wave",
       "idle",
@@ -98,7 +66,7 @@
           1024,
           1024
         ],
-        "bytes": 313901
+        "bytes": 190751
       },
       {
         "mime": "image/jpeg",
@@ -106,7 +74,7 @@
           1024,
           1024
         ],
-        "bytes": 192568
+        "bytes": 137160
       },
       {
         "mime": "image/jpeg",
@@ -114,7 +82,7 @@
           1024,
           1024
         ],
-        "bytes": 169639
+        "bytes": 102198
       }
     ]
   }
