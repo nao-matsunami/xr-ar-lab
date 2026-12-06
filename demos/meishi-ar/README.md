@@ -34,6 +34,9 @@
 | `assets/chara.glb` | キャラ（約 1 万面・74 関節・テクスチャ 1K・2.9MB）。クリップ: idle / wave / talk1 / talk2 / bow |
 | `audio/01〜05.m4a` | 仮音声（macOS `say` の Kyoko・AAC 48kbps） |
 | `contact.vcf` | 架空の vCard |
+| `card-mono.png` | 白黒版の名刺（白黒プリンターで刷ったときの認識の確認用） |
+| `print-a4-color.pdf` / `print-a4-mono.pdf` | A4 に名刺を実寸（91×55mm）で 4 枚・切り取り用の目印付き。拡大縮小なしで印刷 |
+| `print-l.jpg` | コンビニの L 判写真プリント用（89×127mm・300dpi）。名刺の長辺を L 判の長辺に沿わせて 1 枚 |
 | `vendor/three/addons/` | GLTFLoader と依存（three r184 の examples から） |
 | `make/` | 素材の生成と確認の道具（下記） |
 
@@ -44,6 +47,7 @@ cd demos/meishi-ar/make && npm install            # node_modules はコミット
 node card/make-card.mjs [card/card.config.json]   # 名刺 PNG 2 種と contact.vcf（設定を差し替えて職種違いを量産）
 ./make-audio.sh [声] [速さ]                        # script.json の各行を say で m4a に
 node build-character.mjs                          # キャラ GLB（下記の素材が要る）
+node print/make-print.mjs                         # 白黒版の名刺・A4 PDF 2 種・L 判 JPG（card-print.png から）
 ```
 
 キャラの素材（リポジトリには入れない）:
@@ -72,3 +76,5 @@ node check-pose.mjs http://127.0.0.1:8820/demos/meishi-ar/ /tmp/top.y4m /tmp/out
 - 名刺を 42 度傾けた映像からは初回認識できなかった。20 度で認識させてから傾けると追従は続く。実機での角度の許容は未確認
 - 立ち方の修正後: 斜め 45 度（足元から見て 42 度）で倒れ 3 度＝ほぼ垂直に立つ。真上・画面の正面からでは倒れ 48〜51 度で正面が見える。
   スマホを 35 度回して持っても頭は画面の上を向く
+- 白黒版の名刺（`card-mono.png` を写した偽カメラ）も認識する。認識までの時間は 3 回ずつで白黒 1.16〜1.21 秒・カラー 1.27〜1.31 秒
+  （偽カメラは 1 秒目から名刺が映る）。台本・見失い・再開も通った。紙に刷ったときの濃さ・にじみは未確認
