@@ -1,0 +1,63 @@
+# meishi-ar — しゃべる名刺（試作）
+
+架空の美容室スタイリストの名刺にスマホをかざすと、名刺の上に 3D キャラクターが立ち、
+手を振る → 音声＋字幕で自己紹介 → お辞儀 をする WebAR。営業サンプルの土台。2026-12-06 作成。
+
+- 公開: https://nao-matsunami.github.io/xr-ar-lab/demos/meishi-ar/ （**一覧には載せない**・noindex。
+  Mixamo の動作を商品に組み込むときの利用条件が未確認のため）
+- 名刺画像: [`card.png`](card.png)（認識用・画面表示用 1200x725）／ [`card-print.png`](card-print.png)（印刷用 91×55mm・300dpi）
+- 人物・店舗・連絡先はすべて架空。電話は `000-0000-0000`、URL は example.com
+
+## 動き
+
+- 「開始」で音声を解禁（Web Audio を操作内で resume）し、カメラを起動（XR8.run）
+- 認識 → 0.4 秒で拡大して登場（名刺の右半分・高さは名刺の短辺 ×1.2・名刺の面に垂直・左右だけカメラの方を向く・足元に丸い影）
+- `script.json` の台本を 1 行ずつ。音声が終わったら次の行（音声が無い行は文字数から時間を決める）。動作の切り替えは 0.3 秒のクロスフェード。
+  最後の行だけはお辞儀が終わるのも待つ
+- 見失ったら音声と動作を止めてキャラを隠す。再認識したら止めた行の頭から
+- 終了後は待機動作に戻り「予約する（ダミー）」「連絡先を保存（架空の vCard）」「もう一度」
+- 字幕は DOM（画面下に固定・白文字に半透明の黒帯・2 行まで）。口パクは作らない
+- `?debug` で右上に fps・認識までの時間・読み込み量、名刺の枠を表示
+
+## ファイル
+
+| ファイル | 中身 |
+|---|---|
+| `index.html` / `app.js` | 本体。エンジンは MIT 版（画像ターゲットのみ。SLAM 不使用）。構成は `demos/flow-ar` と同じ（`vendor/` に実ファイルを同梱） |
+| `script.json` | 台本（字幕・音声・動作）。差し替えはこの 1 ファイル |
+| `assets/chara.glb` | キャラ（約 1 万面・74 関節・テクスチャ 1K・2.9MB）。クリップ: idle / wave / talk1 / talk2 / bow |
+| `audio/01〜05.m4a` | 仮音声（macOS `say` の Kyoko・AAC 48kbps） |
+| `contact.vcf` | 架空の vCard |
+| `vendor/three/addons/` | GLTFLoader と依存（three r184 の examples から） |
+| `make/` | 素材の生成と確認の道具（下記） |
+
+## 作り直し
+
+```bash
+cd demos/meishi-ar/make && npm install            # node_modules はコミットしない
+node card/make-card.mjs [card/card.config.json]   # 名刺 PNG 2 種と contact.vcf（設定を差し替えて職種違いを量産）
+./make-audio.sh [声] [速さ]                        # script.json の各行を say で m4a に
+node build-character.mjs                          # キャラ GLB（下記の素材が要る）
+```
+
+キャラの素材（リポジトリには入れない）:
+- 人物: `~/Documents/Codex/2026-08-03-xr-glsl-vj/blender-generative-lab/outputs/character-3d-trial-2026-11-02/character-motion-pack.glb`
+  （11 月の実験。Meshy の自動リグ・約 1 万面。手を振る動作 Wave_One_Hand はこれに入っているものをそのまま使う）
+- 動作: Mixamo の FBX 4 本（X Bot に当てて FBX Binary / With Skin / 30fps で取得）を Mac mini の
+  `~/ai-workspace/claude/projects/meishi-ar/motions/` に置く。生データは再配布しない
+  （Breathing Idle / Talking: General Conversation / Talking: Asking A Question With One Hand / Quick Formal Bow）
+- 移植は 11/05 の `mocap-trial-2026-11-05/retarget-mixamo.mjs` と同じ方式（T ポーズ同士でワールド回転の差を移す。対応の無い補助骨 9 本は基準姿勢）
+
+## 確認（Mac でヘッドレス）
+
+```bash
+python3 -m http.server 8820 --bind 127.0.0.1 &        # リポジトリ直下で
+~/.venvs/flowar/bin/python demos/meishi-ar/make/render-fake-camera.py demos/meishi-ar/card.png /tmp/card.y4m
+cd demos/meishi-ar/make
+node check-character.mjs http://127.0.0.1:8820 /tmp/sheet.png            # 動作の一覧（目視）
+node e2e-check.mjs http://127.0.0.1:8820/demos/meishi-ar/ /tmp/card.y4m /tmp/out   # 認識→登場→台本→見失い/再開→終了
+```
+
+実測で分かったこと（2026-12-06、ヘッドレス Chrome＋偽カメラ）:
+- 偽カメラを縦長（480x800）にすると認識しなかった。横長 640x480 なら認識する
+- 名刺を 42 度傾けた映像からは初回認識できなかった。20 度で認識させてから傾けると追従は続く。実機での角度の許容は未確認

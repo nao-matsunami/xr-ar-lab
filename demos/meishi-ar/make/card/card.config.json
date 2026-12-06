@@ -1,0 +1,21 @@
+{
+  "_note": "すべて架空。職種違いのサンプルを作るときはこのファイルを複製して書き換え、make-card.mjs <設定ファイル> を流す。台本（../../script.json）の固有名詞もここに揃える",
+  "id": "komorebi-mizuno",
+  "industry": "美容室",
+  "shop": "hair salon こもれび",
+  "shopEn": "HAIR SALON KOMOREBI",
+  "title": "スタイリスト",
+  "familyName": "水野",
+  "givenName": "さくら",
+  "nameEn": "Sakura Mizuno",
+  "tel": "000-0000-0000",
+  "postal": "〒000-0000",
+  "address": "架空県見本市みほん町1-2-3 サンプルビル2F",
+  "url": "https://example.com/komorebi",
+  "hours": "10:00–19:00 / 火曜定休",
+  "photo": "face.jpg",
+  "accent": "#3f7d6e",
+  "accent2": "#c98b5b",
+  "paper": "#fbf8f2",
+  "sample": "SAMPLE"
+}

@@ -1,0 +1,15 @@
+{
+  "_note": "台本。行ごとに 字幕(text)・音声(audio)・動作(motion) を対応させる。audio を省くと文字数から表示時間を決める。motion は chara.glb のクリップ名（idle / wave / talk1 / talk2 / bow）。固有名詞は make/card/card.config.json と揃える。音声は make/make-audio.sh で作り直せる（say の仮音声）",
+  "lines": [
+    { "text": "こんにちは。スタイリストの水野です。", "audio": "audio/01.m4a", "motion": "wave" },
+    { "text": "この前はお会いできてうれしかったです。", "audio": "audio/02.m4a", "motion": "talk1" },
+    { "text": "カットとカラーが得意で、髪質に合わせた提案をしています。", "audio": "audio/03.m4a", "motion": "talk2" },
+    { "text": "ご予約は下のボタンからどうぞ。", "audio": "audio/04.m4a", "motion": "talk1" },
+    { "text": "またお会いできるのを楽しみにしています。", "audio": "audio/05.m4a", "motion": "bow" }
+  ],
+  "after": { "motion": "idle" },
+  "links": {
+    "reserve": "https://example.com/komorebi/reserve",
+    "vcard": "contact.vcf"
+  }
+}

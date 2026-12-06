@@ -1,0 +1,121 @@
+{
+  "source": "character-motion-pack.glb",
+  "fps": 30,
+  "clips": [
+    {
+      "name": "idle",
+      "source": "Mixamo Breathing Idle",
+      "file": "idle_breathing.fbx",
+      "duration": 9.933,
+      "frames": 299,
+      "scale": 0.006853,
+      "unmatched": [
+        "Bone_029",
+        "Bone_075",
+        "Bone_076",
+        "Bone_030",
+        "Bone_032",
+        "Bone_031",
+        "Bone_034",
+        "Bone_033",
+        "headfront"
+      ]
+    },
+    {
+      "name": "talk1",
+      "source": "Mixamo Talking (General Conversation)",
+      "file": "talk1_general_conversation.fbx",
+      "duration": 10.267,
+      "frames": 309,
+      "scale": 0.006853,
+      "unmatched": [
+        "Bone_029",
+        "Bone_075",
+        "Bone_076",
+        "Bone_030",
+        "Bone_032",
+        "Bone_031",
+        "Bone_034",
+        "Bone_033",
+        "headfront"
+      ]
+    },
+    {
+      "name": "talk2",
+      "source": "Mixamo Talking (Asking A Question With One Hand)",
+      "file": "talk2_question_one_hand.fbx",
+      "duration": 3.767,
+      "frames": 114,
+      "scale": 0.006853,
+      "unmatched": [
+        "Bone_029",
+        "Bone_075",
+        "Bone_076",
+        "Bone_030",
+        "Bone_032",
+        "Bone_031",
+        "Bone_034",
+        "Bone_033",
+        "headfront"
+      ]
+    },
+    {
+      "name": "bow",
+      "source": "Mixamo Quick Formal Bow",
+      "file": "bow_quick_formal.fbx",
+      "duration": 2.733,
+      "frames": 83,
+      "scale": 0.006853,
+      "unmatched": [
+        "Bone_029",
+        "Bone_075",
+        "Bone_076",
+        "Bone_030",
+        "Bone_032",
+        "Bone_031",
+        "Bone_034",
+        "Bone_033",
+        "headfront"
+      ]
+    }
+  ],
+  "output": {
+    "file": "assets/chara.glb",
+    "bytes": 2912320,
+    "triangles": 10395,
+    "joints": 74,
+    "animations": [
+      "wave",
+      "idle",
+      "talk1",
+      "talk2",
+      "bow"
+    ],
+    "textures": [
+      {
+        "mime": "image/jpeg",
+        "size": [
+          1024,
+          1024
+        ],
+        "bytes": 313901
+      },
+      {
+        "mime": "image/jpeg",
+        "size": [
+          1024,
+          1024
+        ],
+        "bytes": 192568
+      },
+      {
+        "mime": "image/jpeg",
+        "size": [
+          1024,
+          1024
+        ],
+        "bytes": 169639
+      }
+    ]
+  }
+}

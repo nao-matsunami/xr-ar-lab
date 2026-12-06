@@ -1,0 +1,11 @@
+BEGIN:VCARD
+VERSION:3.0
+N:水野;さくら;;;
+FN:水野 さくら
+ORG:hair salon こもれび
+TITLE:スタイリスト
+TEL;TYPE=WORK,VOICE:000-0000-0000
+ADR;TYPE=WORK:;;架空県見本市みほん町1-2-3 サンプルビル2F;;;000-0000;
+URL:https://example.com/komorebi
+NOTE:SAMPLE（架空の見本データです）
+END:VCARD

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>名刺テンプレート</title>
+<!--
+  名刺（91×55mm）のテンプレート。CSS 上は 1mm = 10px（910×550）で組み、書き出し時に倍率を掛ける。
+  {{キー}} は card.config.json の値で置き換える（make-card.mjs）。
+  画像認識のため、写真・ロゴ・模様・文字で特徴点を散らしてある（余白だけの面を作らない）。
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 910px; height: 550px; background: #fff; }
+  body { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; color: #2b2b2b; }
+  .card { position: relative; width: 910px; height: 550px; overflow: hidden; background: {{paper}}; }
+  /* 左: 顔写真 */
+  .photo { position: absolute; left: 0; top: 0; width: 330px; height: 550px; overflow: hidden; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+  .photo::after { content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 100%; background: {{accent}}; }
+  /* 右: 地紋（特徴点の確保。細かすぎると印刷でつぶれるので大きめの葉） */
+  .pattern { position: absolute; left: 340px; top: 0; width: 570px; height: 550px; opacity: .16; }
+  .body { position: absolute; left: 380px; top: 42px; right: 40px; bottom: 34px; }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo svg { width: 64px; height: 64px; flex: none; }
+  .shop { font-size: 30px; font-weight: 700; letter-spacing: .04em; color: {{accent}}; line-height: 1.1; }
+  .shopEn { font-size: 13px; letter-spacing: .32em; color: {{accent2}}; margin-top: 5px; font-weight: 600; }
+  .title { margin-top: 44px; font-size: 18px; letter-spacing: .2em; color: #555; }
+  .name { margin-top: 6px; font-size: 52px; font-weight: 700; letter-spacing: .14em; line-height: 1.1; }
+  .nameEn { margin-top: 6px; font-size: 16px; letter-spacing: .18em; color: #666; }
+  .rule { margin: 22px 0 16px; height: 3px; width: 100%; background: linear-gradient(90deg, {{accent}} 0 40%, {{accent2}} 40% 60%, transparent 60%); }
+  .contact { font-size: 15px; line-height: 1.8; white-space: nowrap; }
+  .contact b { display: inline-block; width: 58px; color: {{accent}}; font-weight: 700; letter-spacing: .05em; }
+  .sample { position: absolute; right: 14px; bottom: 10px; font-size: 13px; font-weight: 700; letter-spacing: .2em;
+    color: #b33; border: 2px solid #b33; padding: 1px 6px; border-radius: 3px; background: rgba(255,255,255,.7); }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="photo"><img src="{{photo}}" alt=""></div>
+  <svg class="pattern" viewBox="0 0 570 550" aria-hidden="true">
+    <g fill="none" stroke="{{accent}}" stroke-width="5">
+      <path d="M420 40 q70 30 90 110 q-80 -10 -90 -110z"/>
+      <path d="M500 230 q50 60 20 140 q-60 -50 -20 -140z"/>
+      <path d="M360 470 q80 -20 150 30 q-80 40 -150 -30z"/>
+      <circle cx="455" cy="330" r="22"/>
+      <circle cx="520" cy="80" r="10"/>
+      <path d="M300 520 l40 -40 l30 30 z"/>
+    </g>
+    <g fill="{{accent2}}">
+      <circle cx="540" cy="180" r="9"/><circle cx="430" cy="420" r="7"/><circle cx="395" cy="250" r="6"/>
+      <rect x="470" y="490" width="16" height="16" transform="rotate(20 478 498)"/>
+    </g>
+  </svg>
+  <div class="body">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="{{accent}}"/>
+        <path d="M18 42 C20 24 34 14 48 16 C46 32 36 44 18 42 Z" fill="{{paper}}"/>
+        <path d="M18 42 L40 24" stroke="{{accent}}" stroke-width="3"/>
+        <circle cx="46" cy="44" r="5" fill="{{accent2}}"/>
+      </svg>
+      <div>
+        <div class="shop">{{shop}}</div>
+        <div class="shopEn">{{shopEn}}</div>
+      </div>
+    </div>
+    <div class="title">{{title}}</div>
+    <div class="name">{{familyName}} {{givenName}}</div>
+    <div class="nameEn">{{nameEn}}</div>
+    <div class="rule"></div>
+    <div class="contact">
+      <div><b>TEL</b>{{tel}}</div>
+      <div><b>ADD</b>{{postal}} {{address}}</div>
+      <div><b>WEB</b>{{url}}</div>
+    </div>
+  </div>
+  <div class="sample">{{sample}}</div>
+</div>
+</body>
+</html>
