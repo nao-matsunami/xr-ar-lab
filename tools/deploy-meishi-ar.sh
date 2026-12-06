@@ -69,34 +69,39 @@ fi
 ssh "$DEST_HOST" "find '$DEST_DIR' -type d -exec chmod 705 {} + && find '$DEST_DIR' -type f -exec chmod 604 {} +"
 
 echo "== 3. /demo/ の一覧に 1 件（既にあれば何もしない）"
-ssh "$DEST_HOST" "LIST='$LIST' BACKUP='$BACKUP' python3 -" <<'PY'
-import json, os, shutil
-path, backup = os.environ['LIST'], os.environ['BACKUP']
+# heteml の python3 は ssh 越しでは起動しない（2026-12-06 実測: initfsencoding エラー）ので、手元で編集して戻す
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+scp -q "$DEST_HOST:$LIST" "$WORK/demos.json"
+if python3 - "$WORK/demos.json" <<'PY'
+import json, sys
+path = sys.argv[1]
 s = open(path, encoding='utf-8').read()
 items = json.loads(s)
 url = 'https://antymark.com/demo/meishi-ar/'
 if any(i.get('url') == url for i in items):
     print('一覧には既にある（変更なし）:', len(items), '件')
-else:
-    # 書式は既存と同じ（indent 2・日本語そのまま・末尾改行）。元の書式を再現できることを先に確かめる
-    assert json.dumps(items, ensure_ascii=False, indent=2) + '\n' == s, '既存の書式を再現できない'
-    os.makedirs(backup, exist_ok=True)
-    shutil.copy2(path, os.path.join(backup, 'demos.json.before'))
-    shutil.copy2(os.path.join(os.path.dirname(path), 'index.html'), os.path.join(backup, 'index.html.before'))
-    entry = {
-        'id': 'meishi-ar', 'section': 'works', 'name': 'しゃべる名刺（名刺ARキャラ）',
-        'description': '名刺のQRを読んでスマホをかざすと、名刺の上に本人のキャラクターが現れて自己紹介するWebAR。アプリのインストールは要りません。',
-        'url': url, 'updated': '2026-12-06',
-    }
-    # works の先頭のかたまり（id のアルファベット順）の中の位置に入れる。表示は updated の新しい順なので並びは見た目に影響しない
-    at = next(k for k, i in enumerate(items) if i['section'] == 'works' and i['id'] > 'meishi-ar')
-    items.insert(at, entry)
-    tmp = path + '.tmp'
-    open(tmp, 'w', encoding='utf-8').write(json.dumps(items, ensure_ascii=False, indent=2) + '\n')
-    os.chmod(tmp, os.stat(path).st_mode & 0o777)
-    os.replace(tmp, path)
-    print('一覧に追加:', len(items) - 1, '->', len(items), '件。控え:', backup)
+    sys.exit(1)
+# 書式は既存と同じ（indent 2・日本語そのまま・末尾改行）。元の書式を再現できることを先に確かめる
+assert json.dumps(items, ensure_ascii=False, indent=2) + '\n' == s, '既存の書式を再現できない'
+entry = {
+    'id': 'meishi-ar', 'section': 'works', 'name': 'しゃべる名刺（名刺ARキャラ）',
+    'description': '名刺のQRを読んでスマホをかざすと、名刺の上に本人のキャラクターが現れて自己紹介するWebAR。アプリのインストールは要りません。',
+    'url': url, 'updated': '2026-12-06',
+}
+# works のかたまりの中で id のアルファベット順の位置へ。表示は updated の新しい順なので見た目には影響しない
+at = next(k for k, i in enumerate(items) if i['section'] == 'works' and i['id'] > 'meishi-ar')
+items.insert(at, entry)
+open(path + '.new', 'w', encoding='utf-8').write(json.dumps(items, ensure_ascii=False, indent=2) + '\n')
+print('一覧に追加:', len(items) - 1, '->', len(items), '件')
 PY
+then
+  # 変える前にサーバーの公開領域外へ控え（demos.json と一覧の index.html）
+  ssh "$DEST_HOST" "mkdir -p '$BACKUP' && cp -p '$LIST' '$BACKUP/demos.json.before' && cp -p '$(dirname "$LIST")/index.html' '$BACKUP/index.html.before'"
+  scp -q "$WORK/demos.json.new" "$DEST_HOST:$LIST.tmp"
+  ssh "$DEST_HOST" "chmod 644 '$LIST.tmp' && mv '$LIST.tmp' '$LIST'"
+  echo "控え: $DEST_HOST:$BACKUP"
+fi
 
 echo
 echo "公開 URL:"
