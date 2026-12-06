@@ -3,6 +3,10 @@
 // 名刺（card.png）を画像ターゲットとして認識し、名刺の右半分の上に 3D キャラ（assets/chara.glb）を立たせ、
 // script.json の台本どおりに 音声＋字幕＋動作 で自己紹介させる。口パクは作らない（数センチで見えないため）。
 //
+// 立ち方: 名刺を斜めから見ているときは名刺に垂直に立つ。正面・真上に近い角度から見ているときは、
+// 頭が画面の上を向くように見る人の側へ起こす（頭頂部だけが見える状態を避ける。updatePose / MIN_VIEW_DEG）。
+// 端末の傾きセンサーは使わない（iPhone で許可の確認が増えるため）。
+//
 // エンジンは MIT 版（画像ターゲットのみ。SLAM は使わない）。構成は demos/flow-ar/core.js と同じ。
 //
 // 動き:
@@ -39,6 +43,23 @@ const FADE_S = 0.3
 // 一度きりの動作（終わったら待機へ）。それ以外はループ
 const ONCE = new Set(['wave', 'bow'])
 
+// ---- 立ち方（調整用の定数はここにまとめる） ----
+// キャラの上方向と「足元からカメラへの向き」のなす角の下限（度）。
+// 名刺を斜めから見ているとき（法線とのなす角がこれ以上）は名刺に垂直に立つ。
+// 正面・真上に近いときは、上方向を「画面の上方向を名刺の面に投影した向き」へ倒して、この角度を保つ
+// （頭のてっぺんだけが見える状態を避ける）。
+const MIN_VIEW_DEG = 45
+// 上方向のならし（秒）。認識の揺れで震えないようにする
+const UP_SMOOTH_S = 0.2
+// 体の向き（上方向の軸まわり）のならしの速さ
+const TURN_RATE = 8
+// 倒れているときの足元: 名刺の右寄りの縦の線から、倒れる向きの逆（画面の下側）の縁へ寄せる。
+// 顔写真（左）と氏名（中央）を体で隠しにくい位置
+const LEAN_ANCHOR = {x: W * 0.38, y: 0}
+const LEAN_EDGE_MARGIN = 40
+// 影はこの角度まで倒れる間に薄くなって消える（度）
+const SHADOW_FADE_DEG = 12
+
 const $ = id => document.getElementById(id)
 const ui = {
   start: $('start'), go: $('go'), hint: $('hint'), sub: $('sub'), subText: document.querySelector('#sub span'),
@@ -59,7 +80,9 @@ const app = {
   script: null,
   audio: {ctx: null, buffers: new Map(), source: null},
   scene: null, camera: null,
-  root: null, card: null, yaw: null, chara: null, shadow: null,
+  root: null, card: null, pivot: null, chara: null, shadow: null,
+  // 立ち方: up = キャラの上方向（名刺の座標）、foot = 足元、lean = 法線から倒した角度（度）、theta = 見る角度（度）
+  pose: {up: null, dir: null, foot: null, lean: 0, theta: 0, snap: true},
   mixer: null, actions: new Map(), current: null,
   visible: false, popStart: 0,
   // 台本の状態: idle（未開始）/ playing / done
@@ -253,6 +276,7 @@ const makeShadow = () => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size * 0.8),
     new THREE.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false}))
   m.position.set(CHARA_POS.x, CHARA_POS.y, 1)
+  m.material.opacity = 1
   return m
 }
 
@@ -280,14 +304,13 @@ const buildScene = async () => {
   app.shadow = makeShadow()
   app.card.add(app.shadow)
 
-  // yaw: 名刺の面の法線（+Z）まわりだけ回してカメラの方へ向ける
-  app.yaw = new THREE.Group()
-  app.yaw.position.set(CHARA_POS.x, CHARA_POS.y, 0)
-  app.card.add(app.yaw)
-  // stand: Y 上のモデルを名刺の面に垂直に立てる（X +90°。モデルの正面 +Z は名刺の -Y を向く）
-  const stand = new THREE.Group()
-  stand.rotation.x = Math.PI / 2
-  app.yaw.add(stand)
+  // pivot: 足元。姿勢は updatePose が毎フレーム決める（モデルの +Y = 上方向、+Z = 正面 = カメラ側）
+  app.pivot = new THREE.Group()
+  app.pivot.position.set(CHARA_POS.x, CHARA_POS.y, 0)
+  app.card.add(app.pivot)
+  app.pose.up = new THREE.Vector3(0, 0, 1)
+  app.pose.dir = new THREE.Vector2(0, 1)
+  app.pose.foot = new THREE.Vector2(CHARA_POS.x, CHARA_POS.y)
 
   const gltf = await loadChara
   const model = gltf.scene
@@ -297,7 +320,7 @@ const buildScene = async () => {
   model.scale.setScalar(s)
   model.position.y = -box.min.y * s
   model.traverse((o) => { if (o.isMesh) { o.frustumCulled = false } })
-  stand.add(model)
+  app.pivot.add(model)
   app.chara = model
 
   app.mixer = new THREE.AnimationMixer(model)
@@ -343,6 +366,7 @@ const onImage = ({detail}, found) => {
     app.visible = true
     app.root.visible = true
     app.popStart = performance.now()
+    app.pose.snap = true
     setHint('')
     if (!app.foundAt) {
       app.foundAt = performance.now()
@@ -363,19 +387,78 @@ const onImageLost = ({detail}) => {
   console.log(LOG, `lost during ${app.state} line ${app.line + 1}`)
 }
 
-// カメラの方向（名刺の面に投影）へ左右だけ向ける
-const tmpV = new THREE.Vector3()
-const faceCamera = (dt) => {
-  if (!app.yaw || !app.camera) { return }
-  app.camera.getWorldPosition(tmpV)
-  app.card.worldToLocal(tmpV)
-  const dx = tmpV.x - CHARA_POS.x
-  const dy = tmpV.y - CHARA_POS.y
-  // モデル正面は yaw の -Y。atan2 の角度を -Y 基準にそろえる
-  const target = Math.atan2(dy, dx) + Math.PI / 2
-  let d = target - app.yaw.rotation.z
-  d = Math.atan2(Math.sin(d), Math.cos(d))
-  app.yaw.rotation.z += d * Math.min(1, dt * 8)
+// 立ち方を決める（名刺の座標で計算する。+Z = 名刺の面の法線 = カメラ側）
+//   v = 足元からカメラへの向き、theta = 法線と v のなす角
+//   theta >= MIN_VIEW_DEG なら上方向は法線のまま（名刺の上に立つ）
+//   それより浅いときは、上方向を法線から「画面の上を名刺の面に投影した向き」へ、v とのなす角が MIN_VIEW_DEG になるまで倒す
+//   体の向きは、上方向の軸まわりでカメラ側へ回す（これまでと同じ）
+const N = new THREE.Vector3(0, 0, 1)
+const tmp = {cam: new THREE.Vector3(), v: new THREE.Vector3(), su: new THREE.Vector3(), up: new THREE.Vector3(),
+  f: new THREE.Vector3(), x: new THREE.Vector3(), q: new THREE.Quaternion(), cq: new THREE.Quaternion(), m: new THREE.Matrix4()}
+const MIN_VIEW = THREE.MathUtils.degToRad(MIN_VIEW_DEG)
+
+// 足元から向き d の逆へ進んで、名刺の縁（内側に余白）に当たる点
+const leanFoot = (d) => {
+  const hx = W / 2 - LEAN_EDGE_MARGIN
+  const hy = H / 2 - LEAN_EDGE_MARGIN
+  const dx = -d.x
+  const dy = -d.y
+  let t = Infinity
+  if (Math.abs(dx) > 1e-6) { t = Math.min(t, ((dx > 0 ? hx : -hx) - LEAN_ANCHOR.x) / dx) }
+  if (Math.abs(dy) > 1e-6) { t = Math.min(t, ((dy > 0 ? hy : -hy) - LEAN_ANCHOR.y) / dy) }
+  if (!isFinite(t) || t < 0) { t = 0 }
+  return {x: LEAN_ANCHOR.x + dx * t, y: LEAN_ANCHOR.y + dy * t}
+}
+
+const updatePose = (dt) => {
+  if (!app.pivot || !app.camera) { return }
+  const P = app.pose
+  // カメラの位置と画面の上方向を名刺の座標へ
+  app.camera.getWorldPosition(tmp.cam)
+  app.card.worldToLocal(tmp.cam)
+  app.camera.getWorldQuaternion(tmp.q)
+  app.card.getWorldQuaternion(tmp.cq)
+  tmp.su.set(0, 1, 0).applyQuaternion(tmp.q).applyQuaternion(tmp.cq.invert())
+  tmp.su.z = 0
+  if (tmp.su.lengthSq() < 1e-6) { tmp.su.set(0, 1, 0) }
+  tmp.su.normalize()
+
+  tmp.v.set(tmp.cam.x - P.foot.x, tmp.cam.y - P.foot.y, tmp.cam.z).normalize()
+  const cosT = tmp.v.z
+  P.theta = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(cosT, -1, 1)))
+  // up(a) = N cos a + su sin a。v との内積 = R cos(a - phi)。これが cos(MIN_VIEW) 以下になる最小の a
+  const s = tmp.su.dot(tmp.v)
+  const R = Math.hypot(cosT, s)
+  const c = Math.cos(MIN_VIEW)
+  let a = 0
+  if (R > c) { a = Math.atan2(s, cosT) + Math.acos(c / R) }
+  a = THREE.MathUtils.clamp(a, 0, Math.PI / 2)
+  tmp.up.copy(N).multiplyScalar(Math.cos(a)).addScaledVector(tmp.su, Math.sin(a))
+
+  // 上方向のならし（指数平滑。認識直後は即座に合わせる）
+  if (P.snap) { P.up.copy(tmp.up) } else { P.up.lerp(tmp.up, 1 - Math.exp(-dt / UP_SMOOTH_S)).normalize() }
+  P.lean = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(P.up.z, -1, 1)))
+  if (Math.hypot(P.up.x, P.up.y) > 1e-4) { P.dir.set(P.up.x, P.up.y).normalize() }
+
+  // 足元: 立っているときは CHARA_POS、倒れるほど画面の下側の縁へ
+  const k = Math.min(1, P.lean / MIN_VIEW_DEG)
+  const e = leanFoot(P.dir)
+  P.foot.set(CHARA_POS.x + (e.x - CHARA_POS.x) * k, CHARA_POS.y + (e.y - CHARA_POS.y) * k)
+  app.pivot.position.set(P.foot.x, P.foot.y, 0)
+  app.shadow.position.set(P.foot.x, P.foot.y, 1)
+  app.shadow.material.opacity = THREE.MathUtils.clamp(1 - P.lean / SHADOW_FADE_DEG, 0, 1)
+  app.shadow.visible = app.shadow.material.opacity > 0.01
+
+  // 体の向き: カメラへの向きを上方向に垂直な面へ投影して正面（+Z）にする
+  tmp.v.set(tmp.cam.x - P.foot.x, tmp.cam.y - P.foot.y, tmp.cam.z).normalize()
+  tmp.f.copy(tmp.v).addScaledVector(P.up, -tmp.v.dot(P.up))
+  if (tmp.f.lengthSq() < 1e-6) { P.snap = false; return }
+  tmp.f.normalize()
+  tmp.x.crossVectors(P.up, tmp.f)
+  tmp.m.makeBasis(tmp.x, P.up, tmp.f)
+  tmp.q.setFromRotationMatrix(tmp.m)
+  if (P.snap) { app.pivot.quaternion.copy(tmp.q) } else { app.pivot.quaternion.slerp(tmp.q, 1 - Math.exp(-dt * TURN_RATE)) }
+  P.snap = false
 }
 
 const easeOutBack = (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2) }
@@ -409,11 +492,11 @@ const pipelineModule = () => ({
     const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0
     lastT = now
     if (app.mixer && app.visible) { app.mixer.update(dt) }
-    if (app.visible && app.yaw) {
-      faceCamera(dt)
+    if (app.visible && app.pivot) {
+      updatePose(dt)
       const k = Math.min(1, (now - app.popStart) / POP_MS)
       const s = easeOutBack(k)
-      app.yaw.scale.setScalar(Math.max(0.001, s))
+      app.pivot.scale.setScalar(Math.max(0.001, s))
       app.shadow.scale.setScalar(Math.max(0.001, k))
     }
     // fps（1 秒ごと）
@@ -441,7 +524,8 @@ const updateHud = () => {
   ui.hud.textContent = `fps ${app.fps.toFixed(1)}\n` +
     `found ${app.foundAt ? ((app.foundAt - app.t0) / 1000).toFixed(2) + 's' : '-'}\n` +
     `load ${(loadedBytes() / 1048576).toFixed(2)}MB\n` +
-    `${app.state} ${app.line + 1}`
+    `${app.state} ${app.line + 1}\n` +
+    `view ${app.pose.theta.toFixed(0)}° lean ${app.pose.lean.toFixed(0)}°`
 }
 
 // --------------------------------------------------------------------------
