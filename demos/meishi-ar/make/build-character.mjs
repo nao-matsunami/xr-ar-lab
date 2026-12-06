@@ -6,7 +6,7 @@
 // 追加動作: Mixamo の既成モーション FBX（X Bot に当てて FBX Binary / With Skin / 30fps で取得）を
 //           こちらの骨格へ移植する。方式は 11/05 の retarget-mixamo.mjs と同じ
 //           （両骨格を T ポーズで比べ、ワールド回転の差分を移す。対応の無い補助骨は基準姿勢のまま）。
-// 出力: ../assets/chara.glb（idle / wave / talk1 / talk2 / bow の5クリップ、テクスチャ 1K）
+// 出力: ../p/sample-mizuno/chara.glb（MEISHI_OUT で変更。idle / wave / talk1 / talk2 / bow の5クリップ、テクスチャ 1K）
 //
 // 使い方: node build-character.mjs
 import fs from 'node:fs'
@@ -25,7 +25,7 @@ const SRC_GLB = process.env.MEISHI_SRC_GLB || path.join(process.env.HOME,
   'ai-workspace/claude/projects/meishi-ar/meshy-pro/character-pro-rigged.glb')
 // Mixamo の生 FBX はリポジトリに入れない（素材の再配布になるため）。ローカルの作業フォルダから読む
 const MOTIONS = process.env.MEISHI_MOTIONS || path.join(process.env.HOME, 'ai-workspace/claude/projects/meishi-ar/motions')
-const OUT = path.join(HERE, '../assets/chara.glb')
+const OUT = path.resolve(process.env.MEISHI_OUT || path.join(HERE, '../p/sample-mizuno/chara.glb'))
 const FPS = 30
 
 // 名前 -> FBX（loop はアプリ側で決めるので記録だけ）

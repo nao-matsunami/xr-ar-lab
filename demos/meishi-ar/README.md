@@ -1,12 +1,34 @@
-# meishi-ar — しゃべる名刺（試作）
+# meishi-ar — しゃべる名刺（名刺ARキャラ）
 
-架空の美容室スタイリストの名刺にスマホをかざすと、名刺の上に 3D キャラクターが立ち、
-手を振る → 音声＋字幕で自己紹介 → お辞儀 をする WebAR。営業サンプルの土台。2026-12-06 作成。
+名刺の QR をスマホで読み → 開いたページで「開始」→ 名刺にかざすと、名刺の上に 3D キャラクターが立ち、
+手を振る → 音声＋字幕で自己紹介 → お辞儀 をする WebAR。2026-12-06 作成・同日 antymark.com に設置。
 
-- 公開: https://nao-matsunami.github.io/xr-ar-lab/demos/meishi-ar/ （**一覧には載せない**・noindex。
-  Mixamo の動作を商品に組み込むときの利用条件が未確認のため）
-- 名刺画像: [`card.png`](card.png)（認識用・画面表示用 1200x725）／ [`card-print.png`](card-print.png)（印刷用 91×55mm・300dpi）
+- **正式な置き場所**: https://antymark.com/demo/meishi-ar/ （入口。/demo/ の一覧に works として掲載）
+  - 見本の人物ページ（QR の飛び先）: https://antymark.com/demo/meishi-ar/p/sample-mizuno/ （noindex）
+  - 設置: `tools/deploy-meishi-ar.sh`（Mac mini。`-n` で試し）
+- GitHub Pages の https://nao-matsunami.github.io/xr-ar-lab/demos/meishi-ar/ も同じ中身で動く（入口に正式な置き場所の案内が出る）
 - 人物・店舗・連絡先はすべて架空。電話は `000-0000-0000`、URL は example.com
+
+## 構成（共有部分と人ごとのフォルダ）
+
+| 場所 | 中身 |
+|---|---|
+| `index.html` | 入口ページ（説明・見本へのリンク・印刷用データ）。noindex は付けない |
+| `app.js` / `style.css` / `vendor/` | 全員で共有する本体・見た目・エンジン（MIT 版・画像ターゲットのみ）。画面の部品は app.js が組み立てる |
+| `p/<id>/index.html` | 人ごとの薄いページ（noindex。title だけ人ごと） |
+| `p/<id>/person.json` | ページが読む設定（名刺の寸法・表示名・ファイル名・QR の URL）。make-card.mjs が作る |
+| `p/<id>/card.png` | 名刺画像＝認識ターゲット（1200x725・QR 入り）。`card-print.png` は印刷用 300dpi、`card-mono.png` は白黒版 |
+| `p/<id>/chara.glb` / `script.json` / `audio/` / `contact.vcf` | キャラ・台本・音声・連絡先 |
+| `p/<id>/print-a4-color.pdf` / `print-a4-mono.pdf` / `print-l.jpg` | 印刷用（実寸 4 枚・切り取り目印／L 判 1 枚） |
+| `p/<id>/src/` | 名刺の元（`card.config.json`・`photo.jpg`）。公開先には送らない |
+
+### 2 人目を足す
+
+1. `cp -R p/sample-mizuno p/<id>`（id は英小文字とハイフン）
+2. `p/<id>/src/card.config.json` の `id`・氏名・店名・連絡先・`qrUrl`（…/meishi-ar/p/<id>/）を書き換え、`src/photo.jpg` を差し替える
+3. `p/<id>/script.json` の台本と予約 URL を書き換え、`p/<id>/index.html` の title を直す
+4. `cd make && ./build-person.sh <id> --audio`（名刺・QR・印刷用・音声を作り、QR が読めるか検査。キャラも替えるなら `--model`）
+5. `tools/deploy-meishi-ar.sh` で設置 → `https://antymark.com/demo/meishi-ar/p/<id>/` を開いて確認
 
 ## 動き
 
@@ -24,30 +46,20 @@
 - 終了後は待機動作に戻り「予約する（ダミー）」「連絡先を保存（架空の vCard）」「もう一度」
 - 字幕は DOM（画面下に固定・白文字に半透明の黒帯・2 行まで）。口パクは作らない
 - `?debug` で右上に fps・認識までの時間・読み込み量、名刺の枠を表示
-
-## ファイル
-
-| ファイル | 中身 |
-|---|---|
-| `index.html` / `app.js` | 本体。エンジンは MIT 版（画像ターゲットのみ。SLAM 不使用）。構成は `demos/flow-ar` と同じ（`vendor/` に実ファイルを同梱） |
-| `script.json` | 台本（字幕・音声・動作）。差し替えはこの 1 ファイル |
-| `assets/chara.glb` | キャラ（1 万面・66 関節・テクスチャ 1K・1.9MB）。クリップ: idle / wave / talk1 / talk2 / bow。2026-12-06 に Meshy Pro のプライベート設定で作り直したもの（CC BY の表記は不要） |
-| `audio/01〜05.m4a` | 仮音声（macOS `say` の Kyoko・AAC 48kbps） |
-| `contact.vcf` | 架空の vCard |
-| `card-mono.png` | 白黒版の名刺（白黒プリンターで刷ったときの認識の確認用） |
-| `print-a4-color.pdf` / `print-a4-mono.pdf` | A4 に名刺を実寸（91×55mm）で 4 枚・切り取り用の目印付き。拡大縮小なしで印刷 |
-| `print-l.jpg` | コンビニの L 判写真プリント用（89×127mm・300dpi）。名刺の長辺を L 判の長辺に沿わせて 1 枚 |
-| `vendor/three/addons/` | GLTFLoader と依存（three r184 の examples から） |
-| `make/` | 素材の生成と確認の道具（下記） |
+- **カメラが使えないとき**（パソコンで開いた・カメラを許可しなかった・非対応の端末）は、同じ URL で名刺画像・自己紹介の文章・
+  「音声で聞く」・「予約する」「連絡先を保存」を出す（QR を行き止まりにしない）。パソコンでは「この端末のカメラで試す」から AR も始められる。
+  `?ar` でパソコンでも開始画面、`?intro` でスマホでもカメラなしの表示（確認用）
 
 ## 作り直し
 
 ```bash
 cd demos/meishi-ar/make && npm install            # node_modules はコミットしない
-node card/make-card.mjs [card/card.config.json]   # 名刺 PNG 2 種と contact.vcf（設定を差し替えて職種違いを量産）
-./make-audio.sh [声] [速さ]                        # script.json の各行を say で m4a に
-node build-character.mjs                          # キャラ GLB（下記の素材が要る）
-node print/make-print.mjs                         # 白黒版の名刺・A4 PDF 2 種・L 判 JPG（card-print.png から）
+./build-person.sh sample-mizuno [--audio] [--model]   # まとめて（下の 4 つ＋QR の読み取り検査）
+node card/make-card.mjs ../p/<id>                 # 名刺 PNG 2 種（QR 入り）・contact.vcf・person.json
+./make-audio.sh ../p/<id> [声] [速さ]               # script.json の各行を say で m4a に
+MEISHI_OUT=../p/<id>/chara.glb node build-character.mjs   # キャラ GLB（下記の素材が要る）
+node print/make-print.mjs ../p/<id>               # 白黒版の名刺・A4 PDF 2 種・L 判 JPG（card-print.png から）
+~/.venvs/flowar/bin/python -I verify-qr.py ../p/<id>   # 画面用・印刷用・PDF の QR が URL どおり読めるか
 ```
 
 キャラの素材（リポジトリには入れない）:
@@ -65,13 +77,15 @@ node print/make-print.mjs                         # 白黒版の名刺・A4 PDF 
 
 ```bash
 python3 -m http.server 8820 --bind 127.0.0.1 &        # リポジトリ直下で
-~/.venvs/flowar/bin/python demos/meishi-ar/make/render-fake-camera.py demos/meishi-ar/card.png /tmp/card.y4m
+~/.venvs/flowar/bin/python demos/meishi-ar/make/render-fake-camera.py demos/meishi-ar/p/sample-mizuno/card.png /tmp/card.y4m
 cd demos/meishi-ar/make
 node check-character.mjs http://127.0.0.1:8820 /tmp/sheet.png            # 動作の一覧（目視）
-node e2e-check.mjs http://127.0.0.1:8820/demos/meishi-ar/ /tmp/card.y4m /tmp/out   # 認識→登場→台本→見失い/再開→終了
+U=http://127.0.0.1:8820/demos/meishi-ar/p/sample-mizuno/   # 公開先の確認なら https://antymark.com/demo/meishi-ar/p/sample-mizuno/
+node e2e-check.mjs $U /tmp/card.y4m /tmp/out      # スマホとして開き 認識→登場→台本→見失い/再開→終了
+node check-intro.mjs $U /tmp/out                  # カメラなしの表示（パソコン／カメラ不許可）
 # 立ち方: 角度を固定した偽カメラで撮る（FAKE_TILT=0 真上・正面 / FAKE_BG=screen 画面に表示した名刺 / FAKE_ROLL=35 スマホを回して持つ）
-FAKE_TILT=0 FAKE_SEC=10 ~/.venvs/flowar/bin/python render-fake-camera.py ../card.png /tmp/top.y4m
-node check-pose.mjs http://127.0.0.1:8820/demos/meishi-ar/ /tmp/top.y4m /tmp/out pose-top 3
+FAKE_TILT=0 FAKE_SEC=10 ~/.venvs/flowar/bin/python render-fake-camera.py ../p/sample-mizuno/card.png /tmp/top.y4m
+node check-pose.mjs $U /tmp/top.y4m /tmp/out pose-top 3
 ```
 
 実測で分かったこと（2026-12-06、ヘッドレス Chrome＋偽カメラ）:

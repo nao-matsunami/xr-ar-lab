@@ -5,7 +5,9 @@
 <title>名刺テンプレート</title>
 <!--
   名刺（91×55mm）のテンプレート。CSS 上は 1mm = 10px（910×550）で組み、書き出し時に倍率を掛ける。
-  {{キー}} は card.config.json の値で置き換える（make-card.mjs）。
+  {{キー}} は p/<id>/src/card.config.json の値で置き換える（make-card.mjs）。{{qrSvg}} は make-card.mjs が作る QR（SVG）。
+  2026-12-06 QR を表面に入れるため組み直した: 写真を左 30mm、店名を上段、氏名と QR を中段で左右に並べ、連絡先を下段に全幅で置く。
+  QR は 16mm 角（版 4・33 セル）＋周囲 4 セルの余白を白地で取る（白地込みで約 19.9mm）。
   画像認識のため、写真・ロゴ・模様・文字で特徴点を散らしてある（余白だけの面を作らない）。
 -->
 <style>
@@ -14,22 +16,27 @@
   body { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; color: #2b2b2b; }
   .card { position: relative; width: 910px; height: 550px; overflow: hidden; background: {{paper}}; }
   /* 左: 顔写真 */
-  .photo { position: absolute; left: 0; top: 0; width: 330px; height: 550px; overflow: hidden; }
+  .photo { position: absolute; left: 0; top: 0; width: 300px; height: 550px; overflow: hidden; }
   .photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
   .photo::after { content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 100%; background: {{accent}}; }
   /* 右: 地紋（特徴点の確保。細かすぎると印刷でつぶれるので大きめの葉） */
-  .pattern { position: absolute; left: 340px; top: 0; width: 570px; height: 550px; opacity: .16; }
-  .body { position: absolute; left: 380px; top: 42px; right: 40px; bottom: 34px; }
+  .pattern { position: absolute; left: 310px; top: 0; width: 570px; height: 550px; opacity: .16; }
+  .body { position: absolute; left: 340px; top: 36px; right: 30px; bottom: 30px; }
   .logo { display: flex; align-items: center; gap: 14px; }
   .logo svg { width: 64px; height: 64px; flex: none; }
   .shop { font-size: 30px; font-weight: 700; letter-spacing: .04em; color: {{accent}}; line-height: 1.1; }
   .shopEn { font-size: 13px; letter-spacing: .32em; color: {{accent2}}; margin-top: 5px; font-weight: 600; }
-  .title { margin-top: 44px; font-size: 18px; letter-spacing: .2em; color: #555; }
-  .name { margin-top: 6px; font-size: 52px; font-weight: 700; letter-spacing: .14em; line-height: 1.1; }
+  .who { width: 330px; }
+  .title { margin-top: 40px; font-size: 18px; letter-spacing: .2em; color: #555; }
+  .name { margin-top: 6px; font-size: 46px; font-weight: 700; letter-spacing: .12em; line-height: 1.1; white-space: nowrap; }
   .nameEn { margin-top: 6px; font-size: 16px; letter-spacing: .18em; color: #666; }
   .rule { margin: 22px 0 16px; height: 3px; width: 100%; background: linear-gradient(90deg, {{accent}} 0 40%, {{accent2}} 40% 60%, transparent 60%); }
-  .contact { font-size: 15px; line-height: 1.8; white-space: nowrap; }
-  .contact b { display: inline-block; width: 58px; color: {{accent}}; font-weight: 700; letter-spacing: .05em; }
+  .contact { position: absolute; left: 0; bottom: 18px; font-size: 14px; line-height: 1.75; white-space: nowrap; }
+  .contact b { display: inline-block; width: 54px; color: {{accent}}; font-weight: 700; letter-spacing: .05em; }
+  .qr { position: absolute; right: 0; top: 102px; width: 199px; text-align: center; }
+  .qr .tile { width: 199px; height: 199px; background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+  .qr .tile svg { display: block; width: 199px; height: 199px; }
+  .qr .cap { margin-top: 6px; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: #444; white-space: nowrap; }
   .sample { position: absolute; right: 14px; bottom: 10px; font-size: 13px; font-weight: 700; letter-spacing: .2em;
     color: #b33; border: 2px solid #b33; padding: 1px 6px; border-radius: 3px; background: rgba(255,255,255,.7); }
 </style>
@@ -64,10 +71,13 @@
         <div class="shopEn">{{shopEn}}</div>
       </div>
     </div>
-    <div class="title">{{title}}</div>
-    <div class="name">{{familyName}} {{givenName}}</div>
-    <div class="nameEn">{{nameEn}}</div>
-    <div class="rule"></div>
+    <div class="who">
+      <div class="title">{{title}}</div>
+      <div class="name">{{familyName}} {{givenName}}</div>
+      <div class="nameEn">{{nameEn}}</div>
+      <div class="rule"></div>
+    </div>
+    <div class="qr"><div class="tile">{{qrSvg}}</div><div class="cap">{{qrCaption}}</div></div>
     <div class="contact">
       <div><b>TEL</b>{{tel}}</div>
       <div><b>ADD</b>{{postal}} {{address}}</div>

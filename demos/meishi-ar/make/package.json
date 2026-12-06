@@ -8,6 +8,7 @@
     "@gltf-transform/extensions": "^4.2.0",
     "@gltf-transform/functions": "^4.2.0",
     "playwright-core": "^1.50.0",
+    "qrcode": "^1.5.4",
     "sharp": "^0.34.0",
     "three": "0.184.0"
   }

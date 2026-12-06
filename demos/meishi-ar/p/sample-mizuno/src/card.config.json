@@ -1,6 +1,6 @@
 {
-  "_note": "すべて架空。職種違いのサンプルを作るときはこのファイルを複製して書き換え、make-card.mjs <設定ファイル> を流す。台本（../../script.json）の固有名詞もここに揃える",
-  "id": "komorebi-mizuno",
+  "_note": "すべて架空。2人目は p/sample-mizuno を丸ごと複製し、この設定と ../script.json を書き換えて make/build-person.sh <id> を流す（README）",
+  "id": "sample-mizuno",
   "industry": "美容室",
   "shop": "hair salon こもれび",
   "shopEn": "HAIR SALON KOMOREBI",
@@ -13,9 +13,11 @@
   "address": "架空県見本市みほん町1-2-3 サンプルビル2F",
   "url": "https://example.com/komorebi",
   "hours": "10:00–19:00 / 火曜定休",
-  "photo": "face.jpg",
+  "photo": "photo.jpg",
   "accent": "#3f7d6e",
   "accent2": "#c98b5b",
   "paper": "#fbf8f2",
-  "sample": "SAMPLE"
+  "sample": "SAMPLE",
+  "qrUrl": "https://antymark.com/demo/meishi-ar/p/sample-mizuno/",
+  "qrCaption": "読み取ると本人が自己紹介します"
 }

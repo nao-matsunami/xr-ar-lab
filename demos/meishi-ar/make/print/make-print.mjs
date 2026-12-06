@@ -1,8 +1,8 @@
 // make-print.mjs — カラープリンターが無くても確かめられる印刷用データを作る
 //
-//   cd demos/meishi-ar/make && node print/make-print.mjs
-// 入力: ../card-print.png（91×55mm・300dpi。card/make-card.mjs が作る）
-// 出力（demos/meishi-ar/ に置く）:
+//   cd demos/meishi-ar/make && node print/make-print.mjs ../p/<id>
+// 入力: p/<id>/card-print.png（91×55mm・300dpi）と card.png（card/make-card.mjs が作る）
+// 出力（p/<id>/ に置く）:
 //   card-mono.png        白黒版の名刺（認識の確認用。長辺 1200px）
 //   print-a4-color.pdf   A4 に名刺を実寸で 4 枚・切り取り用の目印付き（カラー）
 //   print-a4-mono.pdf    同じ配置の白黒版
@@ -14,7 +14,7 @@ import {chromium} from 'playwright-core'
 import sharp from 'sharp'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const OUT = path.resolve(HERE, '../..')
+const OUT = path.resolve(process.argv[2] || path.join(HERE, '../../p/sample-mizuno'))
 const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const CARD = {w: 91, h: 55} // mm
 const DPI = 300

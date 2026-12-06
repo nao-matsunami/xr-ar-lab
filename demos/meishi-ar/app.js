@@ -1,7 +1,13 @@
-// demos/meishi-ar/app.js — しゃべる名刺（試作）
+// demos/meishi-ar/app.js — しゃべる名刺（全員で共有する本体）
 //
-// 名刺（card.png）を画像ターゲットとして認識し、名刺の右半分の上に 3D キャラ（assets/chara.glb）を立たせ、
-// script.json の台本どおりに 音声＋字幕＋動作 で自己紹介させる。口パクは作らない（数センチで見えないため）。
+// 人ごとのページ p/<id>/index.html から読み込まれる。人ごとの中身はそのフォルダの person.json に書いてある
+// （名刺画像＝認識ターゲット、キャラ GLB、台本 script.json、vCard。make/card/make-card.mjs が作る）。
+// 名刺を画像ターゲットとして認識し、名刺の右半分の上に 3D キャラを立たせ、
+// 台本どおりに 音声＋字幕＋動作 で自己紹介させる。口パクは作らない（数センチで見えないため）。
+//
+// 入り方: 名刺の QR → このページ →「開始」1 回でカメラと音声の許可 → AR。途中に別のページや選択をはさまない。
+// カメラが使えないとき（パソコンで開いた・許可しなかった・非対応の端末）は、同じ URL で
+// 名刺画像・自己紹介の文章・音声の再生・「予約する」「連絡先を保存」を出す（QR を行き止まりにしない）。
 //
 // 立ち方: 名刺を斜めから見ているときは名刺に垂直に立つ。正面・真上に近い角度から見ているときは、
 // 頭が画面の上を向くように見る人の側へ起こす（頭頂部だけが見える状態を避ける。updatePose / MIN_VIEW_DEG）。
@@ -16,7 +22,8 @@
 //   台本の終了 -> 待機動作に戻り、「予約する」「連絡先を保存」「もう一度」
 //
 // ?debug     右上に fps・認識までの時間・読み込み量を出す
-// ?anydevice 互換のために残している（既定で PC のカメラも許可している）
+// ?ar        パソコンでも最初から AR の開始画面を出す（確認用）
+// ?intro     スマホでもカメラなしの表示にする（確認用）
 
 import * as THREE_NS from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -29,12 +36,21 @@ const PARAMS = new URLSearchParams(location.search)
 const DEBUG = PARAMS.has('debug')
 const LOG = '[meishi-ar]'
 
-// card.png の実ピクセル寸法（make/card/make-card.mjs が 1200x725 で出す。91:55）
-const W = 1200
-const H = 725
+// 人ごとの設定（このページと同じフォルダの person.json）
+const PERSON = await fetch('person.json').then((r) => {
+  if (!r.ok) { throw new Error(`person.json ${r.status}`) }
+  return r.json()
+}).catch((e) => {
+  document.body.insertAdjacentHTML('beforeend', `<div id="err">ページの設定（person.json）を読めませんでした: ${e.message}</div>`)
+  throw e
+})
+
+// 名刺画像の実ピクセル寸法（make-card.mjs が 1200x725 で出す。91:55）
+const W = PERSON.card.width
+const H = PERSON.card.height
 const LONG = Math.max(W, H)
 const SHORT = Math.min(W, H)
-const CARD_WIDTH_M = 0.091
+const CARD_WIDTH_M = PERSON.card.widthMeters
 // キャラの高さ = 名刺の短辺 × 1.2、立つ位置 = 右半分の中央
 const CHARA_HEIGHT = SHORT * 1.2
 const CHARA_POS = {x: W / 4, y: -H * 0.08}
@@ -59,6 +75,46 @@ const LEAN_ANCHOR = {x: W * 0.38, y: 0}
 const LEAN_EDGE_MARGIN = 40
 // 影はこの角度まで倒れる間に薄くなって消える（度）
 const SHADOW_FADE_DEG = 12
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]))
+const SAMPLE_NOTE = PERSON.sample ? '<div class="sub">登場する人物・店舗・連絡先はすべて架空の見本です。</div>' : ''
+const CREDIT = '<div class="sub credit">動作: Mixamo・Meshy ／ 音声: 仮の合成音声</div>'
+// 画面の部品（人ごとの index.html を薄く保つため、ここで組み立てる）
+document.body.insertAdjacentHTML('afterbegin', `
+  <canvas id="camerafeed"></canvas>
+  <section id="start" hidden>
+    <div class="who">${esc(PERSON.shop)}<br><b>${esc(PERSON.title)}　${esc(PERSON.name)}</b></div>
+    <p>「開始」を押して、名刺にスマホをかざしてください。<br>名刺の上に本人が現れて自己紹介します。音が出ます。</p>
+    <button id="go" type="button">開始</button>
+    <img src="${esc(PERSON.card.image)}" alt="${esc(PERSON.name)} の名刺">
+    <div class="sub">名刺が手元にないときは <a href="${esc(PERSON.card.image)}" target="_blank" rel="noopener">名刺画像を開く</a>（別の画面に表示してかざす）</div>
+    <div class="sub"><a href="#" id="toIntro">カメラを使わずに見る</a></div>
+    ${SAMPLE_NOTE}${CREDIT}
+  </section>
+  <section id="intro" hidden>
+    <p class="note" id="introNote"></p>
+    <img src="${esc(PERSON.card.image)}" alt="${esc(PERSON.name)} の名刺">
+    <div class="who">${esc(PERSON.shop)}<br><b>${esc(PERSON.title)}　${esc(PERSON.name)}</b></div>
+    <h2>自己紹介</h2>
+    <ol id="introLines"></ol>
+    <button id="listen" type="button">音声で聞く</button>
+    <div class="links">
+      <a id="introReserve" class="primary" href="#" target="_blank" rel="noopener">予約する</a>
+      <a id="introVcard" href="${esc(PERSON.vcard)}" download="contact.vcf">連絡先を保存</a>
+    </div>
+    <button id="tryAr" type="button" class="ghost" hidden>カメラで試す</button>
+    ${SAMPLE_NOTE}${CREDIT}
+  </section>
+  <div id="hint" hidden></div>
+  <div id="sub" hidden><span></span></div>
+  <div id="actions" hidden>
+    <a id="reserve" class="primary" href="#" target="_blank" rel="noopener">予約する</a>
+    <a id="vcard" href="${esc(PERSON.vcard)}" download="contact.vcf">連絡先を保存</a>
+    <button id="again" type="button">もう一度</button>
+  </div>
+  <div id="err" hidden></div>
+  <div id="hud" hidden></div>
+`)
 
 const $ = id => document.getElementById(id)
 const ui = {
@@ -94,12 +150,12 @@ const app = {
 // 素材の読み込み（ページを開いた時点で始める）
 // --------------------------------------------------------------------------
 
-const loadScript = fetch('script.json').then(r => {
+const loadScript = fetch(PERSON.script).then(r => {
   if (!r.ok) { throw new Error(`script.json ${r.status}`) }
   return r.json()
 })
 
-const loadChara = new GLTFLoader().loadAsync('assets/chara.glb')
+const loadChara = new GLTFLoader().loadAsync(PERSON.model)
 
 // 音声はバイト列だけ先に取り、AudioContext ができてから decode する
 const loadAudioBytes = loadScript.then(s => Promise.all(s.lines.filter(l => l.audio).map(async (l) => {
@@ -115,8 +171,9 @@ const loadAudioBytes = loadScript.then(s => Promise.all(s.lines.filter(l => l.au
 
 loadScript.then((s) => {
   app.script = s
-  if (s.links?.reserve) { ui.reserve.href = s.links.reserve }
-  if (s.links?.vcard) { ui.vcard.href = s.links.vcard }
+  if (s.links?.reserve) { ui.reserve.href = s.links.reserve; $('introReserve').href = s.links.reserve }
+  if (s.links?.vcard) { ui.vcard.href = s.links.vcard; $('introVcard').href = s.links.vcard }
+  $('introLines').innerHTML = s.lines.map(l => `<li>${esc(l.text)}</li>`).join('')
 }).catch((e) => showError(`台本（script.json）を読めませんでした: ${e.message}`))
 
 // --------------------------------------------------------------------------
@@ -338,7 +395,7 @@ const configureTargets = () => {
   XR8.XrController.configure({
     disableWorldTracking: true,
     imageTargetData: [{
-      imagePath: 'card.png',
+      imagePath: PERSON.card.image,
       name: 'meishi',
       type: 'PLANAR',
       metadata: {},
@@ -481,11 +538,11 @@ const pipelineModule = () => ({
   },
   onCameraStatusChange: ({status}) => {
     console.log(LOG, 'camera', status)
-    if (status === 'failed') { showError('カメラを使えません。ブラウザの設定でカメラを許可してから開き直してください。') }
+    if (status === 'failed') { cameraFailed('カメラを使えなかったので、自己紹介の内容をここに表示しています。名刺の上で見るには、ブラウザの設定でカメラを許可してから開き直してください。') }
   },
   onException: (e) => {
     console.error(LOG, e)
-    showError(`このブラウザでは動きませんでした（${e?.message || e}）。iPhone は Safari、Android は Chrome で開いてください。`)
+    cameraFailed(`このブラウザでは名刺の上に表示できなかったので（${e?.message || e}）、自己紹介の内容をここに表示しています。iPhone は Safari、Android は Chrome で開くと名刺の上で見られます。`)
   },
   onUpdate: () => {
     const now = performance.now()
@@ -545,12 +602,69 @@ const waitXR = () => new Promise((res) => {
   window.addEventListener('xrloaded', () => res(), {once: true})
 })
 
-ui.go.addEventListener('click', async () => {
+// スマホ・タブレットらしいか（パソコンで開いたときはカメラなしの表示から始める）
+const isPhoneLike = () => matchMedia('(pointer: coarse)').matches ||
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) // iPadOS は Mac を名乗る
+
+// ---- カメラなしの表示 ----
+const intro = {audio: null, index: -1}
+const stopIntroAudio = () => {
+  if (intro.audio) { intro.audio.onended = null; intro.audio.pause(); intro.audio = null }
+  intro.index = -1
+  $('listen').textContent = '音声で聞く'
+  for (const li of $('introLines').children) { li.classList.remove('now') }
+}
+const playIntroLine = (i) => {
+  const lines = app.script?.lines || []
+  for (const [k, li] of [...$('introLines').children].entries()) { li.classList.toggle('now', k === i) }
+  if (i >= lines.length) { stopIntroAudio(); return }
+  intro.index = i
+  const l = lines[i]
+  if (!l.audio) { setTimeout(() => { if (intro.index === i) { playIntroLine(i + 1) } }, textDuration(l.text) * 1000); return }
+  const a = new Audio(l.audio)
+  intro.audio = a
+  a.onended = () => { if (intro.audio === a) { playIntroLine(i + 1) } }
+  a.play().catch((e) => { console.warn(LOG, 'intro audio failed', e); stopIntroAudio() })
+}
+$('listen').addEventListener('click', () => {
+  if (intro.index >= 0) { stopIntroAudio(); return }
+  $('listen').textContent = '止める'
+  playIntroLine(0)
+})
+
+const showIntro = (note, allowAr) => {
+  ui.start.hidden = true
+  $('introNote').textContent = note || ''
+  $('introNote').hidden = !note
+  $('tryAr').hidden = !allowAr
+  $('intro').hidden = false
+  document.documentElement.classList.add('scroll')
+  console.log(LOG, `intro shown: ${note}`)
+}
+
+// AR の途中でカメラが使えないと分かったとき: 止めて、同じページでカメラなしの表示へ
+const cameraFailed = (note) => {
+  console.warn(LOG, 'camera failed:', note)
+  try { window.XR8?.stop() } catch (e) { /* 起動前 */ }
+  pauseScript()
+  app.visible = false
+  ui.actions.hidden = true
+  setHint('')
+  $('camerafeed').hidden = true
+  showIntro(note, false)
+}
+
+const startAR = async () => {
   const why = unsupportedReason()
-  if (why) { showError(why); return }
+  if (why) { showIntro(why + ' 自己紹介の内容をここに表示しています。', false); return }
+  stopIntroAudio()
   ui.go.disabled = true
+  $('tryAr').disabled = true
   unlockAudio()
   ui.start.hidden = true
+  $('intro').hidden = true
+  document.documentElement.classList.remove('scroll')
   await waitXR()
   configureTargets()
   XR8.addCameraPipelineModules([
@@ -564,9 +678,26 @@ ui.go.addEventListener('click', async () => {
   try {
     XR8.run({canvas: $('camerafeed'), allowedDevices: XR8.XrConfig.device().ANY})
   } catch (e) {
-    showError(`カメラを起動できませんでした（${e.message}）。`)
+    cameraFailed(`カメラを起動できなかったので（${e.message}）、自己紹介の内容をここに表示しています。`)
   }
-})
+}
+
+ui.go.addEventListener('click', startAR)
+$('tryAr').addEventListener('click', startAR)
+$('toIntro').addEventListener('click', (e) => { e.preventDefault(); showIntro('', true) })
+
+// 最初の表示を決める
+{
+  const why = unsupportedReason()
+  if (why) {
+    showIntro(why + ' 自己紹介の内容をここに表示しています。', false)
+  } else if (PARAMS.has('intro') || (!isPhoneLike() && !PARAMS.has('ar'))) {
+    showIntro(PARAMS.has('intro') ? '' : 'パソコンで開いたので、自己紹介の内容をここに表示しています。スマホで名刺の QR を読むと、名刺の上に本人が現れて話します。', true)
+    $('tryAr').textContent = 'この端末のカメラで試す'
+  } else {
+    ui.start.hidden = false
+  }
+}
 
 ui.again.addEventListener('click', () => {
   ui.actions.hidden = true
@@ -578,4 +709,4 @@ ui.again.addEventListener('click', () => {
   }
 })
 
-window.__meishi = {app, loadedBytes}
+window.__meishi = {app, loadedBytes, person: PERSON}

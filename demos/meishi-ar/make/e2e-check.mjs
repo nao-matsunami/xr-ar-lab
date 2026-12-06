@@ -1,7 +1,8 @@
 // e2e-check.mjs — 偽カメラで 認識 -> 登場 -> 台本 -> 見失い/再開 -> 終了ボタン まで通し、数値と画面を残す
 //
 //   node e2e-check.mjs <page-url> <fake-camera.y4m> <出力フォルダ>
-//   例: node e2e-check.mjs http://127.0.0.1:8820/demos/meishi-ar/ /tmp/card.y4m /tmp/out
+//   例: node e2e-check.mjs http://127.0.0.1:8820/demos/meishi-ar/p/sample-mizuno/ /tmp/card.y4m /tmp/out
+// スマホとして開く（isMobile・タッチあり）。パソコン扱いだとカメラなしの表示から始まるため
 // 偽カメラは render-fake-camera.py で作る（1 秒後に名刺が映り、9〜11 秒は画面外）。
 // 出力: shot-1-appear.png / shot-2-subtitle.png / shot-3-actions.png / e2e-result.json
 import fs from 'node:fs'
@@ -17,7 +18,7 @@ const browser = await chromium.launch({
     `--use-file-for-fake-video-capture=${y4m}`, '--autoplay-policy=no-user-gesture-required'],
 })
 // 記事用にスマホ幅で撮る
-const ctx = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, permissions: ['camera']})
+const ctx = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ['camera']})
 const page = await ctx.newPage()
 const logs = []
 page.on('console', m => logs.push(`[${m.type()}] ${m.text()}`))
@@ -26,7 +27,7 @@ const requests = []
 page.on('requestfinished', async (r) => {
   const res = await r.response()
   const sizes = await r.sizes().catch(() => null)
-  requests.push({url: r.url(), status: res?.status(), body: sizes?.responseBodySize ?? 0})
+  requests.push({url: r.url(), status: res?.status(), type: res?.headers()['content-type'] || '', body: sizes?.responseBodySize ?? 0})
 })
 
 const t0 = Date.now()

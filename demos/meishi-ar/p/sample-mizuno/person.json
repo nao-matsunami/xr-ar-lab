@@ -1,0 +1,28 @@
+{
+  "_note": "make/card/make-card.mjs が src/card.config.json から作る。手で直さない",
+  "id": "sample-mizuno",
+  "name": "水野 さくら",
+  "title": "スタイリスト",
+  "shop": "hair salon こもれび",
+  "sample": true,
+  "card": {
+    "image": "card.png",
+    "width": 1200,
+    "height": 725,
+    "widthMeters": 0.091
+  },
+  "model": "chara.glb",
+  "script": "script.json",
+  "vcard": "contact.vcf",
+  "print": {
+    "a4Color": "print-a4-color.pdf",
+    "a4Mono": "print-a4-mono.pdf",
+    "l": "print-l.jpg"
+  },
+  "qr": {
+    "url": "https://antymark.com/demo/meishi-ar/p/sample-mizuno/",
+    "version": 4,
+    "modules": 33,
+    "ecl": "M"
+  }
+}

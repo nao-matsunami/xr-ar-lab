@@ -16,7 +16,7 @@ const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=metal', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     `--use-file-for-fake-video-capture=${y4m}`, '--autoplay-policy=no-user-gesture-required'],
 })
-const ctx = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, permissions: ['camera']})
+const ctx = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ['camera']})
 const page = await ctx.newPage()
 const logs = []
 page.on('console', m => logs.push(`[${m.type()}] ${m.text()}`))

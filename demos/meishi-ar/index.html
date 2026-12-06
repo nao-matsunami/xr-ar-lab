@@ -1,103 +1,61 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <script>window.__XR_ENGINE_LICENSE = 'mit'</script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" href="data:,">
-  <meta name="theme-color" content="#000000">
-  <!-- 試作。直接 URL でのみ開く（テンプレート一覧・デモ一覧には載せない。Mixamo の動作を含むため） -->
-  <meta name="robots" content="noindex, nofollow">
-  <title>しゃべる名刺（試作）</title>
+  <title>しゃべる名刺（名刺ARキャラ）— antymark</title>
+  <meta name="description" content="名刺のQRを読んでスマホをかざすと、名刺の上に本人のキャラクターが現れて自己紹介するWebAR。アプリのインストールは要りません。">
+  <!-- 入口ページ。検索避けは付けない（人ごとのページ p/<id>/ には付ける） -->
   <style>
-    html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden;
-      font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #fff; }
-    #camerafeed { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    [hidden] { display: none !important; }
-
-    /* 開始画面 */
-    #start { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 18px; padding: 24px; text-align: center;
-      background: radial-gradient(ellipse at 50% 30%, #2c4a44 0%, #111 70%); }
-    #start h1 { margin: 0; font-size: 26px; letter-spacing: .06em; }
-    #start p { margin: 0; max-width: 22em; font-size: 15px; line-height: 1.7; color: #d8e4e0; }
-    #start img { width: min(78vw, 340px); border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
-    #go { appearance: none; border: 0; border-radius: 999px; padding: 14px 54px; font-size: 18px; font-weight: 700;
-      background: #3f7d6e; color: #fff; letter-spacing: .2em; }
-    #go:disabled { opacity: .5; }
-    #start .sub { font-size: 13px; color: #aab; }
-    #start a { color: #9fd3c5; }
-
-    /* 案内（認識待ち） */
-    #hint { position: fixed; left: 50%; top: calc(18px + env(safe-area-inset-top)); transform: translateX(-50%);
-      z-index: 5; padding: 8px 16px; border-radius: 999px; background: rgba(0,0,0,.55); font-size: 14px;
-      white-space: nowrap; pointer-events: none; }
-
-    /* 字幕: 画面下の固定位置。白文字・半透明の黒帯・2行まで */
-    #sub { position: fixed; left: 0; right: 0; bottom: calc(120px + env(safe-area-inset-bottom)); z-index: 6;
-      display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
-    #sub span { max-width: 32em; padding: 8px 14px; border-radius: 6px; background: rgba(0,0,0,.62);
-      font-size: clamp(15px, 4.4vw, 20px); line-height: 1.5; text-align: center;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-
-    /* 終了後のボタン */
-    /* 右下にエンジンの帰属表示（ⓘ）が出るので、それより上に置く */
-    #actions { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 7;
-      display: flex; justify-content: center; gap: 8px; padding: 0 10px; }
-    #actions a, #actions button { appearance: none; border: 0; border-radius: 10px; padding: 12px 14px; min-width: 6em;
-      font: 700 15px/1 inherit; font-family: inherit; text-decoration: none; text-align: center; color: #fff;
-      background: rgba(30,30,30,.82); box-shadow: 0 2px 10px rgba(0,0,0,.35); }
-    #actions .primary { background: #3f7d6e; }
-
-    /* 非対応・エラーの1行表示 */
-    #err { position: fixed; left: 12px; right: 12px; top: calc(14px + env(safe-area-inset-top)); z-index: 30;
-      padding: 10px 14px; border-radius: 8px; background: #8b2a2a; font-size: 14px; line-height: 1.5; }
-
-    #hud { position: fixed; right: 6px; top: 6px; z-index: 8; font: 11px/1.3 ui-monospace, monospace;
-      background: rgba(0,0,0,.6); padding: 4px 6px; border-radius: 4px; white-space: pre; pointer-events: none; }
+    body { margin: 0; background: #151a19; color: #e8eeec; line-height: 1.8;
+      font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+    main { max-width: 680px; margin: 0 auto; padding: 40px 18px 64px; }
+    h1 { margin: 0 0 .4em; font-size: 28px; letter-spacing: .06em; }
+    h2 { margin: 2em 0 .6em; font-size: 19px; color: #9fd3c5; }
+    p { margin: 0 0 1em; }
+    a { color: #9fd3c5; }
+    ol { padding-left: 1.4em; }
+    .card { display: block; margin: 18px 0; }
+    .card img { width: 100%; border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+    .btn { display: inline-block; padding: 13px 30px; border-radius: 999px; background: #3f7d6e; color: #fff;
+      font-weight: 700; text-decoration: none; letter-spacing: .08em; }
+    ul.files { padding-left: 1.2em; }
+    .small { font-size: 13px; color: #9aa8a4; }
+    .official { padding: 10px 14px; border: 1px solid #34413e; border-radius: 8px; font-size: 14px; }
   </style>
-
-  <!-- three.js / xrextras / MIT エンジンは同梱ファイルのコピー（vendor/。flow-ar と同じ構成）。外部 URL は踏まない -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "./vendor/three/three.module.min.js",
-      "three/addons/": "./vendor/three/addons/"
-    }
-  }
-  </script>
-  <script src="./vendor/xrextras/xrextras.js"></script>
-  <script async src="./vendor/engine/xr.js" data-preload-chunks="slam"></script>
 </head>
-
 <body>
-  <canvas id="camerafeed"></canvas>
+<main>
+  <h1>しゃべる名刺</h1>
+  <p>名刺のQRをスマホで読み、開いたページで「開始」を押して名刺にかざすと、名刺の上に本人のキャラクターが現れ、手を振って声と字幕で自己紹介します。アプリのインストールは要りません。</p>
+  <p id="official" class="official" hidden>正式な置き場所は <a href="https://antymark.com/demo/meishi-ar/">antymark.com/demo/meishi-ar/</a> です。</p>
 
-  <section id="start">
-    <h1>しゃべる名刺</h1>
-    <p>名刺にスマホをかざすと、名刺の上に本人のキャラクターが現れて自己紹介します。音が出ます。</p>
-    <img src="card.png" alt="試作の名刺（架空の美容室スタイリスト）">
-    <button id="go" type="button">開始</button>
-    <div class="sub">名刺が手元にないときは <a href="card.png" target="_blank" rel="noopener">名刺画像を開く</a>（別の画面に表示してかざす）</div>
-    <div class="sub">印刷して試す: <a href="print-a4-color.pdf" target="_blank" rel="noopener">A4・カラー</a> ／ <a href="print-a4-mono.pdf" target="_blank" rel="noopener">A4・白黒</a>（どちらも PDF・実寸で 4 枚）／ <a href="print-l.jpg" target="_blank" rel="noopener">L判の写真プリント用</a></div>
-    <div class="sub">登場する人物・店舗・連絡先はすべて架空の見本です。</div>
-    <div class="sub">動作: Mixamo・Meshy ／ 音声: 仮の合成音声</div>
-  </section>
+  <h2>見本で試す</h2>
+  <a class="card" href="p/sample-mizuno/"><img src="p/sample-mizuno/card.png" alt="見本の名刺（架空の美容室スタイリスト 水野 さくら）" width="1200" height="725"></a>
+  <ol>
+    <li>この名刺画像をパソコンの画面に出すか、下の印刷用データを紙に刷る</li>
+    <li>スマホの標準カメラで名刺のQRを読む</li>
+    <li>開いたページで「開始」を押し、カメラと音声を許可して名刺にかざす</li>
+  </ol>
+  <p><a class="btn" href="p/sample-mizuno/">見本のページを開く</a></p>
+  <p class="small">パソコンや、カメラを使えない端末で開いたときは、同じページで自己紹介の文章と音声を見られます。</p>
 
-  <div id="hint" hidden></div>
-  <div id="sub" hidden><span></span></div>
-  <div id="actions" hidden>
-    <a id="reserve" class="primary" href="#" target="_blank" rel="noopener">予約する</a>
-    <a id="vcard" href="contact.vcf" download="contact.vcf">連絡先を保存</a>
-    <button id="again" type="button">もう一度</button>
-  </div>
-  <div id="err" hidden></div>
-  <div id="hud" hidden></div>
+  <h2>印刷用データ</h2>
+  <ul class="files">
+    <li><a href="p/sample-mizuno/print-a4-color.pdf">A4・カラー（PDF）</a> — 名刺を実寸 91×55mm で4枚。拡大・縮小なしで印刷</li>
+    <li><a href="p/sample-mizuno/print-a4-mono.pdf">A4・白黒（PDF）</a> — 白黒プリンター用。白黒でも認識します</li>
+    <li><a href="p/sample-mizuno/print-l.jpg">L判の写真プリント用（JPG）</a> — コンビニの写真プリントで1枚</li>
+    <li><a href="p/sample-mizuno/card.png">画面表示用の名刺画像（PNG）</a></li>
+  </ul>
 
-  <script type="module" src="./app.js"></script>
-  <!-- 8th Wall エンジンの帰属表示（ⓘ）。MIT 版の文面が出る -->
-  <script src="./vendor/attribution.js"></script>
+  <h2>この見本について</h2>
+  <p class="small">登場する人物・店舗・連絡先はすべて架空の見本です（電話番号は 000-0000-0000、URL は example.com）。人物モデルは画像から生成した3Dモデル、動作は Mixamo・Meshy、音声は仮の合成音声です。口の動きは付けていません。</p>
+  <p class="small">名刺ごとに本人の名刺画像・キャラクター・台本・音声・連絡先を用意すれば、同じ仕組みで作れます。ご相談：<a href="mailto:info@antymark.com">info@antymark.com</a> ／ <a href="https://antymark.com/demo/">作品・ツール・実験の一覧</a></p>
+</main>
+<script>
+  // GitHub Pages など antymark.com 以外で開いたときだけ、正式な置き場所を案内する
+  if (location.hostname !== 'antymark.com') { document.getElementById('official').hidden = false }
+</script>
 </body>
 </html>
