@@ -172,7 +172,12 @@ const loadAudioBytes = loadScript.then(s => Promise.all(s.lines.filter(l => l.au
 loadScript.then((s) => {
   app.script = s
   $('listen').hidden = !s.lines.some(l => l.audio)
-  if (s.links?.reserve) { ui.reserve.href = s.links.reserve; $('introReserve').href = s.links.reserve }
+  if (s.links?.reserve) {
+    for (const button of [ui.reserve, $('introReserve')]) {
+      button.href = s.links.reserve
+      if (s.links.reserveLabel) { button.textContent = s.links.reserveLabel }
+    }
+  }
   if (s.links?.vcard) { ui.vcard.href = s.links.vcard; $('introVcard').href = s.links.vcard }
   $('introLines').innerHTML = s.lines.map(l => `<li>${esc(l.text)}</li>`).join('')
 }).catch((e) => showError(`台本（script.json）を読めませんでした: ${e.message}`))

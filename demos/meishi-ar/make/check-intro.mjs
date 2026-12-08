@@ -19,7 +19,7 @@ const inspect = async (page) => page.evaluate(async () => {
   const lines = [...document.querySelectorAll('#introLines li')].map(li => li.textContent)
   return {
     intro: vis('intro'), start: vis('start'), note: document.getElementById('introNote')?.textContent || '',
-    lines, listen: vis('listen'), reserve: document.getElementById('introReserve')?.href, vcard: document.getElementById('introVcard')?.getAttribute('href'),
+    lines, listen: vis('listen'), reserve: document.getElementById('introReserve')?.href, reserveLabel: document.getElementById('introReserve')?.textContent, vcard: document.getElementById('introVcard')?.getAttribute('href'),
     cardLoaded: [...document.querySelectorAll('#intro img')].every(i => i.complete && i.naturalWidth > 0),
     hScroll: document.documentElement.scrollWidth > innerWidth,
     scrolls: (() => { scrollTo(0, 99999); const y = scrollY; scrollTo(0, 0); return y > 0 })(),
@@ -69,7 +69,7 @@ console.log(JSON.stringify(result, null, 2))
 for (const name of ['pc', 'denied']) {
   const r = result[name]
   if (!r.intro || r.lines.length !== 5 || r.listen || r.audioRequests.length || r.errors.length ||
-      r.hScroll || !r.cardLoaded || !r.reserve?.endsWith('/komorebi/reserve') || r.vcard !== 'contact.vcf') {
+      r.hScroll || !r.cardLoaded || r.reserve !== 'https://antymark.com/services/ar/' || r.reserveLabel !== 'ARサービスを見る' || r.vcard !== 'contact.vcf') {
     throw new Error(`Subtitle-only regression in ${name}`)
   }
 }

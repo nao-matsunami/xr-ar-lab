@@ -4,12 +4,13 @@
     { "text": "こんにちは。スタイリストの水野です。", "motion": "wave" },
     { "text": "この前はお会いできてうれしかったです。", "motion": "talk1" },
     { "text": "カットとカラーが得意で、髪質に合わせた提案をしています。", "motion": "talk2" },
-    { "text": "ご予約は下のボタンからどうぞ。", "motion": "talk1" },
+    { "text": "この名刺ARについては、下のボタンからご覧いただけます。", "motion": "talk1" },
     { "text": "またお会いできるのを楽しみにしています。", "motion": "bow" }
   ],
   "after": { "motion": "idle" },
   "links": {
-    "reserve": "https://example.com/komorebi/reserve",
+    "reserve": "https://antymark.com/services/ar/",
+    "reserveLabel": "ARサービスを見る",
     "vcard": "contact.vcf"
   }
 }
