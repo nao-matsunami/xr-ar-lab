@@ -99,7 +99,7 @@ document.body.insertAdjacentHTML('afterbegin', `
     <ol id="introLines"></ol>
     <button id="listen" type="button" hidden>音声で聞く</button>
     <div class="links">
-      <a id="introReserve" class="primary" href="#" target="_blank" rel="noopener">予約する</a>
+      <a id="introReserve" class="primary" hidden href="#" target="_blank" rel="noopener">予約する</a>
       <a id="introVcard" href="${esc(PERSON.vcard)}" download="contact.vcf">連絡先を保存</a>
     </div>
     <button id="tryAr" type="button" class="ghost" hidden>カメラで試す</button>
@@ -108,7 +108,7 @@ document.body.insertAdjacentHTML('afterbegin', `
   <div id="hint" hidden></div>
   <div id="sub" hidden><span></span></div>
   <div id="actions" hidden>
-    <a id="reserve" class="primary" href="#" target="_blank" rel="noopener">予約する</a>
+    <a id="reserve" class="primary" hidden href="#" target="_blank" rel="noopener">予約する</a>
     <a id="vcard" href="${esc(PERSON.vcard)}" download="contact.vcf">連絡先を保存</a>
     <button id="again" type="button">もう一度</button>
   </div>
@@ -176,6 +176,7 @@ loadScript.then((s) => {
     for (const button of [ui.reserve, $('introReserve')]) {
       button.href = s.links.reserve
       if (s.links.reserveLabel) { button.textContent = s.links.reserveLabel }
+      button.hidden = false
     }
   }
   if (s.links?.vcard) { ui.vcard.href = s.links.vcard; $('introVcard').href = s.links.vcard }
