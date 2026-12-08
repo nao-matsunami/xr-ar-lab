@@ -78,13 +78,13 @@ const SHADOW_FADE_DEG = 12
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]))
 const SAMPLE_NOTE = PERSON.sample ? '<div class="sub">登場する人物・店舗・連絡先はすべて架空の見本です。</div>' : ''
-const CREDIT = '<div class="sub credit">動作: Mixamo・Meshy ／ 音声: 仮の合成音声</div>'
+const CREDIT = '<div class="sub credit">動作: Mixamo・Meshy</div>'
 // 画面の部品（人ごとの index.html を薄く保つため、ここで組み立てる）
 document.body.insertAdjacentHTML('afterbegin', `
   <canvas id="camerafeed"></canvas>
   <section id="start" hidden>
     <div class="who">${esc(PERSON.shop)}<br><b>${esc(PERSON.title)}　${esc(PERSON.name)}</b></div>
-    <p>「開始」を押して、名刺にスマホをかざしてください。<br>名刺の上に本人が現れて自己紹介します。音が出ます。</p>
+    <p>「開始」を押して、名刺にスマホをかざしてください。<br>名刺の上にキャラクターが現れて、字幕で自己紹介します。</p>
     <button id="go" type="button">開始</button>
     <img src="${esc(PERSON.card.image)}" alt="${esc(PERSON.name)} の名刺">
     <div class="sub">名刺が手元にないときは <a href="${esc(PERSON.card.image)}" target="_blank" rel="noopener">名刺画像を開く</a>（別の画面に表示してかざす）</div>
@@ -97,7 +97,7 @@ document.body.insertAdjacentHTML('afterbegin', `
     <div class="who">${esc(PERSON.shop)}<br><b>${esc(PERSON.title)}　${esc(PERSON.name)}</b></div>
     <h2>自己紹介</h2>
     <ol id="introLines"></ol>
-    <button id="listen" type="button">音声で聞く</button>
+    <button id="listen" type="button" hidden>音声で聞く</button>
     <div class="links">
       <a id="introReserve" class="primary" href="#" target="_blank" rel="noopener">予約する</a>
       <a id="introVcard" href="${esc(PERSON.vcard)}" download="contact.vcf">連絡先を保存</a>
@@ -150,7 +150,7 @@ const app = {
 // 素材の読み込み（ページを開いた時点で始める）
 // --------------------------------------------------------------------------
 
-const loadScript = fetch(PERSON.script).then(r => {
+const loadScript = fetch(PERSON.script, {cache: 'no-cache'}).then(r => {
   if (!r.ok) { throw new Error(`script.json ${r.status}`) }
   return r.json()
 })
@@ -171,6 +171,7 @@ const loadAudioBytes = loadScript.then(s => Promise.all(s.lines.filter(l => l.au
 
 loadScript.then((s) => {
   app.script = s
+  $('listen').hidden = !s.lines.some(l => l.audio)
   if (s.links?.reserve) { ui.reserve.href = s.links.reserve; $('introReserve').href = s.links.reserve }
   if (s.links?.vcard) { ui.vcard.href = s.links.vcard; $('introVcard').href = s.links.vcard }
   $('introLines').innerHTML = s.lines.map(l => `<li>${esc(l.text)}</li>`).join('')
@@ -661,7 +662,7 @@ const startAR = async () => {
   stopIntroAudio()
   ui.go.disabled = true
   $('tryAr').disabled = true
-  unlockAudio()
+  if (app.script?.lines.some(l => l.audio)) { unlockAudio() }
   ui.start.hidden = true
   $('intro').hidden = true
   document.documentElement.classList.remove('scroll')
@@ -692,7 +693,7 @@ $('toIntro').addEventListener('click', (e) => { e.preventDefault(); showIntro(''
   if (why) {
     showIntro(why + ' 自己紹介の内容をここに表示しています。', false)
   } else if (PARAMS.has('intro') || (!isPhoneLike() && !PARAMS.has('ar'))) {
-    showIntro(PARAMS.has('intro') ? '' : 'パソコンで開いたので、自己紹介の内容をここに表示しています。スマホで名刺の QR を読むと、名刺の上に本人が現れて話します。', true)
+    showIntro(PARAMS.has('intro') ? '' : 'パソコンで開いたので、自己紹介の内容をここに表示しています。スマホで名刺の QR を読むと、名刺の上にキャラクターが現れて字幕で自己紹介します。', true)
     $('tryAr').textContent = 'この端末のカメラで試す'
   } else {
     ui.start.hidden = false

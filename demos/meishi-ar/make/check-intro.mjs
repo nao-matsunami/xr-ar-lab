@@ -3,7 +3,7 @@
 //   node check-intro.mjs <人物ページの URL> <出力フォルダ>
 // 1. パソコン（マウス・カメラ不許可）として開く → 最初からカメラなしの表示になるか
 // 2. スマホとして開き「開始」→ カメラを許可しない → 同じページでカメラなしの表示に切り替わるか
-// どちらも 自己紹介の文章・「音声で聞く」・「予約する」「連絡先を保存」が出て、音声が実際に再生されることを見る。
+// どちらも 自己紹介の文章・「予約する」「連絡先を保存」が出て、音声ボタンがなく音声を取得しないことを検証する。
 import fs from 'node:fs'
 import path from 'node:path'
 import {chromium} from 'playwright-core'
@@ -25,26 +25,19 @@ const inspect = async (page) => page.evaluate(async () => {
     scrolls: (() => { scrollTo(0, 99999); const y = scrollY; scrollTo(0, 0); return y > 0 })(),
   }
 })
-const listen = async (page) => {
-  await page.click('#listen')
-  await page.waitForTimeout(1500)
-  return page.evaluate(() => ({
-    playing: [...document.querySelectorAll('#introLines li')].findIndex(li => li.classList.contains('now')),
-    button: document.getElementById('listen').textContent,
-  }))
-}
-
 // 1. パソコン
 {
   const ctx = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2})
   const page = await ctx.newPage()
+  const audioRequests = []
+  page.on('request', r => { if (/\.m4a(?:$|\?)/i.test(r.url())) audioRequests.push(r.url()) })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   await page.goto(url)
   await page.waitForTimeout(1500)
   result.pc = await inspect(page)
   await page.screenshot({path: path.join(outDir, 'intro-pc.png'), fullPage: true})
-  result.pc.listen = await listen(page)
+  result.pc.audioRequests = audioRequests
   result.pc.errors = errors
   await ctx.close()
 }
@@ -52,6 +45,8 @@ const listen = async (page) => {
 {
   const ctx = await browser.newContext({viewport: {width: 390, height: 760}, deviceScaleFactor: 2, isMobile: true, hasTouch: true})
   const page = await ctx.newPage()
+  const audioRequests = []
+  page.on('request', r => { if (/\.m4a(?:$|\?)/i.test(r.url())) audioRequests.push(r.url()) })
   const errors = []
   const logs = []
   page.on('pageerror', e => errors.push(e.message))
@@ -63,6 +58,7 @@ const listen = async (page) => {
   await page.waitForTimeout(6000)
   Object.assign(result.denied, await inspect(page))
   await page.screenshot({path: path.join(outDir, 'intro-denied.png'), fullPage: true})
+  result.denied.audioRequests = audioRequests
   result.denied.errors = errors
   result.denied.logs = logs.filter(l => /meishi-ar/.test(l))
   await ctx.close()
@@ -70,3 +66,11 @@ const listen = async (page) => {
 await browser.close()
 fs.writeFileSync(path.join(outDir, 'intro-result.json'), JSON.stringify(result, null, 2))
 console.log(JSON.stringify(result, null, 2))
+for (const name of ['pc', 'denied']) {
+  const r = result[name]
+  if (!r.intro || r.lines.length !== 5 || r.listen || r.audioRequests.length || r.errors.length ||
+      r.hScroll || !r.cardLoaded || !r.reserve?.endsWith('/komorebi/reserve') || r.vcard !== 'contact.vcf') {
+    throw new Error(`Subtitle-only regression in ${name}`)
+  }
+}
+if (!result.denied.startShown) throw new Error('Mobile start screen missing')

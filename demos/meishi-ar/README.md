@@ -1,7 +1,7 @@
 # meishi-ar — しゃべる名刺（名刺ARキャラ）
 
 名刺の QR をスマホで読み → 開いたページで「開始」→ 名刺にかざすと、名刺の上に 3D キャラクターが立ち、
-手を振る → 音声＋字幕で自己紹介 → お辞儀 をする WebAR。2026-12-06 作成・同日 antymark.com に設置。
+手を振る → 字幕で自己紹介 → お辞儀 をする WebAR。2026-12-06 作成・同日 antymark.com に設置。
 
 - **正式な置き場所**: https://antymark.com/demo/meishi-ar/ （入口。/demo/ の一覧に works として掲載）
   - 見本の人物ページ（QR の飛び先）: https://antymark.com/demo/meishi-ar/p/sample-mizuno/ （noindex）
@@ -27,12 +27,12 @@
 1. `cp -R p/sample-mizuno p/<id>`（id は英小文字とハイフン）
 2. `p/<id>/src/card.config.json` の `id`・氏名・店名・連絡先・`qrUrl`（…/meishi-ar/p/<id>/）を書き換え、`src/photo.jpg` を差し替える
 3. `p/<id>/script.json` の台本と予約 URL を書き換え、`p/<id>/index.html` の title を直す
-4. `cd make && ./build-person.sh <id> --audio`（名刺・QR・印刷用・音声を作り、QR が読めるか検査。キャラも替えるなら `--model`）
+4. `cd make && ./build-person.sh <id>`（名刺・QR・印刷用を作り、QR が読めるか検査。キャラも替えるなら `--model`）
 5. `tools/deploy-meishi-ar.sh` で設置 → `https://antymark.com/demo/meishi-ar/p/<id>/` を開いて確認
 
 ## 動き
 
-- 「開始」で音声を解禁（Web Audio を操作内で resume）し、カメラを起動（XR8.run）
+- 「開始」でカメラを起動（XR8.run）。公開見本は音声なし。
 - 認識 → 0.4 秒で拡大して登場（名刺の右半分・高さは名刺の短辺 ×1.2・足元に丸い影）
 - 立ち方（2026-12-06 修正。`app.js` の `updatePose`・定数 `MIN_VIEW_DEG`）:
   - 名刺を斜めから見ているとき（名刺の法線と「足元→カメラ」のなす角が 45 度以上）は名刺に垂直に立つ
@@ -47,20 +47,21 @@
 - 字幕は DOM（画面下に固定・白文字に半透明の黒帯・2 行まで）。口パクは作らない
 - `?debug` で右上に fps・認識までの時間・読み込み量、名刺の枠を表示
 - **カメラが使えないとき**（パソコンで開いた・カメラを許可しなかった・非対応の端末）は、同じ URL で名刺画像・自己紹介の文章・
-  「音声で聞く」・「予約する」「連絡先を保存」を出す（QR を行き止まりにしない）。パソコンでは「この端末のカメラで試す」から AR も始められる。
+  「予約する」「連絡先を保存」を出す（QR を行き止まりにしない）。パソコンでは「この端末のカメラで試す」から AR も始められる。
   `?ar` でパソコンでも開始画面、`?intro` でスマホでもカメラなしの表示（確認用）
 
 ## 作り直し
 
 ```bash
 cd demos/meishi-ar/make && npm install            # node_modules はコミットしない
-./build-person.sh sample-mizuno [--audio] [--model]   # まとめて（下の 4 つ＋QR の読み取り検査）
+./build-person.sh sample-mizuno [--model]   # まとめて（下の 4 つ＋QR の読み取り検査）
 node card/make-card.mjs ../p/<id>                 # 名刺 PNG 2 種（QR 入り）・contact.vcf・person.json
-./make-audio.sh ../p/<id> [声] [速さ]               # script.json の各行を say で m4a に
 MEISHI_OUT=../p/<id>/chara.glb node build-character.mjs   # キャラ GLB（下記の素材が要る）
 node print/make-print.mjs ../p/<id>               # 白黒版の名刺・A4 PDF 2 種・L 判 JPG（card-print.png から）
 ~/.venvs/flowar/bin/python -I verify-qr.py ../p/<id>   # 画面用・印刷用・PDF の QR が URL どおり読めるか
 ```
+
+macOS 標準音声の仮素材は公開用に生成・同梱しない。
 
 キャラの素材（リポジトリには入れない）:
 - 人物: Mac mini の `~/ai-workspace/claude/projects/meishi-ar/meshy-pro/character-pro-rigged.glb`
